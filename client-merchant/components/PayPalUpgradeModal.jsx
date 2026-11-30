@@ -204,7 +204,7 @@ export default function PayPalUpgradeModal({
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited traffic, slipped & intent leads</span>
+                  <span>Unlimited traffic, lost conversion & high intent traffic leads</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />

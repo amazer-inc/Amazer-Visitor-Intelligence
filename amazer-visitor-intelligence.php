@@ -339,15 +339,15 @@ function amazer_via_register_admin_dashboard_menu() {
         30
     );
 
-    // Primary Submenus: Dashboard, Traffic, Firmography, High Intent, Conversion, Slipped, Footprint, Settings
+    // Primary Submenus: Dashboard, Traffic, High Intent Traffic, Conversion, Lost Conversion, Audience Overlap, Firmography, Settings
     $submenus = array(
         'dashboard'    => __( 'Dashboard', 'amazer-visitor-intelligence' ),
         'traffic'      => __( 'Traffic', 'amazer-visitor-intelligence' ),
-        'firmographic' => __( 'Firmography', 'amazer-visitor-intelligence' ),
-        'high_intent'  => __( 'High Intent', 'amazer-visitor-intelligence' ),
+        'high_intent'  => __( 'High Intent Traffic', 'amazer-visitor-intelligence' ),
         'conversion'   => __( 'Conversion', 'amazer-visitor-intelligence' ),
-        'slipped'      => __( 'Slipped', 'amazer-visitor-intelligence' ),
+        'slipped'      => __( 'Lost Conversion', 'amazer-visitor-intelligence' ),
         'footprint'    => __( 'Audience Overlap', 'amazer-visitor-intelligence' ),
+        'firmographic' => __( 'Firmography', 'amazer-visitor-intelligence' ),
         'settings'     => __( 'Settings', 'amazer-visitor-intelligence' ),
     );
 

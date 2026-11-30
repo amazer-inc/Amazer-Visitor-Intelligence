@@ -132,7 +132,7 @@ export default function SettingsTab({
                       ? ` • PayPal ID: ${billingInfo.paypal_subscription_id}`
                       : ''
                   }`
-                : 'Free limits: 5 companies, 15 traffic rows, 5 intent/conversion leads, 3 slipped, 1 competitor & 3 audience overlap visits.'}
+                : 'Free limits: 5 companies, 15 traffic rows, 5 intent/conversion leads, 3 lost conversions, 1 competitor & 3 audience overlap visits.'}
             </p>
           </div>
         </div>
@@ -184,7 +184,7 @@ export default function SettingsTab({
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    High Intent & Conversion URL Rules
+                    High Intent Traffic & Conversion URL Rules
                   </h3>
                   <p className="text-xs text-slate-500">
                     Classify buying intent pages and goal conversion paths.
@@ -306,7 +306,7 @@ export default function SettingsTab({
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    Competitors & Slipped Attribution
+                    Competitors & Lost Conversion Attribution
                   </h3>
                   <p className="text-xs text-slate-500">
                     Manage competitor watchlist and cross-store attribution window.
@@ -370,7 +370,7 @@ export default function SettingsTab({
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">
-                  Comma-separated domains tracked in Audience Overlap & Slipped screens.
+                  Comma-separated domains tracked in Audience Overlap & Lost Conversion screens.
                 </span>
               </div>
             </form>

@@ -328,7 +328,7 @@ export default function SlippedTab({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-slate-900 tracking-tight">
-                  Slipped Opportunities
+                  Lost Conversion
                 </h2>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Anonymous Network Telemetry Active
@@ -365,7 +365,7 @@ export default function SlippedTab({
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
-              Total Slipped Prospects
+              Total Lost Conversions
             </span>
             <span className="p-2 rounded-xl bg-rose-50 text-rose-600 shrink-0">
               <ShoppingBag className="w-4 h-4" />
@@ -394,7 +394,7 @@ export default function SlippedTab({
               {topLostSource.name}
             </span>
             <p className="text-[11px] text-indigo-700 font-semibold mt-0.5">
-              {topLostSource.pct}% of all slipped traffic
+              {topLostSource.pct}% of all lost conversion traffic
             </p>
           </div>
         </div>
@@ -507,7 +507,7 @@ export default function SlippedTab({
           <div>
             <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <ShoppingBag className="w-4 h-4 text-rose-600" />
-              <span>Slipped Activity Telemetry Log</span>
+              <span>Lost Conversion Activity Log</span>
             </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
               Real-time cross-store conversion attribution. Monitored competitor identity is kept 100% anonymous.
@@ -527,7 +527,7 @@ export default function SlippedTab({
                 <th className="py-3 px-4">Traffic Source</th>
                 <th className="py-3 px-4">Device & Tech</th>
                 <th className="py-3 px-4">Page Viewed on Your Store</th>
-                <th className="py-3 px-4">Slipped Event</th>
+                <th className="py-3 px-4">Lost Conversion Event</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -535,7 +535,7 @@ export default function SlippedTab({
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-slate-400 text-xs">
                     <ShoppingBag className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    No slipped prospects matching your search or filters.
+                    No lost conversions matching your search or filters.
                   </td>
                 </tr>
               ) : (

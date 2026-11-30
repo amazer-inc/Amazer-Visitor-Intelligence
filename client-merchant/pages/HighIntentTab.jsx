@@ -328,7 +328,7 @@ export default function HighIntentTab({
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">Unique Visitors</span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-black text-slate-900">{uniqueHighIntentVisitors}</span>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">High Intent</span>
+            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">High Intent Traffic</span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">Unique IP addresses</p>
         </div>
@@ -343,7 +343,7 @@ export default function HighIntentTab({
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">High-Intent Page Views</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider block">High Intent Traffic Page Views</span>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-2xl font-black text-slate-900">{totalHighIntentPageViews}</span>
             <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Verified</span>
@@ -371,7 +371,7 @@ export default function HighIntentTab({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
             <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
               <Calendar className="w-4 h-4 text-amber-500" />
-              <span>High-Intent Activity Over Time</span>
+              <span>High Intent Traffic Activity Over Time</span>
             </h4>
             <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-700 self-start sm:self-auto shadow-2xs">
               <button
@@ -584,7 +584,7 @@ export default function HighIntentTab({
               {paginatedVisitors.length === 0 ? (
                 <tr>
                   <td colSpan="10" className="py-12 text-center text-slate-400">
-                    No High-Intent visitor events match your criteria.
+                    No High Intent Traffic visitor events match your criteria.
                   </td>
                 </tr>
               ) : (
