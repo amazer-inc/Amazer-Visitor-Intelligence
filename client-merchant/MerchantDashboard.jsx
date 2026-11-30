@@ -432,9 +432,11 @@ export default function MerchantDashboard() {
   };
 
   useEffect(() => {
-    fetchLiveAnalytics();
-    fetchBillingStatus();
-  }, []);
+    if (trackingEnabled) {
+      fetchLiveAnalytics();
+      fetchBillingStatus();
+    }
+  }, [trackingEnabled]);
 
   // Filtered Demo Data
   const visibleDemoCompanies = useMemo(() => {
@@ -553,6 +555,9 @@ export default function MerchantDashboard() {
       });
       const json = await res.json();
       if (json.success) {
+        if (json.data?.store_api_key) {
+          wpSettings.storeApiKey = json.data.store_api_key;
+        }
         setTrackingEnabled(nextState);
       }
     } catch (e) {

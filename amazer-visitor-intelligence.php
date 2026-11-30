@@ -149,6 +149,10 @@ function amazer_via_handle_local_log( WP_REST_Request $request ) {
  * Flush all pending local hits in ONE single batch API request to the central DB
  */
 function amazer_via_flush_pending_hits() {
+    if ( 'yes' !== get_option( 'amazer_via_tracking_enabled', 'no' ) ) {
+        return 0;
+    }
+
     $hits = get_option( 'amazer_via_pending_hits', array() );
     if ( empty( $hits ) || ! is_array( $hits ) ) {
         return 0;
@@ -370,6 +374,11 @@ function amazer_via_get_store_api_key() {
         return $key;
     }
 
+    // Do not contact external servers before explicit user opt-in consent (WordPress Guidelines 7 & 9).
+    if ( 'yes' !== get_option( 'amazer_via_tracking_enabled', 'no' ) ) {
+        return '';
+    }
+
     $activate_url = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/store/activate';
     $response     = wp_remote_post( $activate_url, array(
         'method'  => 'POST',
@@ -513,8 +522,17 @@ function amazer_via_ajax_toggle_tracking() {
     $enabled = isset( $_POST['enabled'] ) && 'yes' === sanitize_text_field( wp_unslash( $_POST['enabled'] ) ) ? 'yes' : 'no';
     update_option( 'amazer_via_tracking_enabled', $enabled );
 
+    $store_api_key = '';
+    if ( 'yes' === $enabled ) {
+        $store_api_key = amazer_via_get_store_api_key();
+    } else {
+        // Clear any queued hits when tracking is disabled so they cannot be sent later.
+        delete_option( 'amazer_via_pending_hits' );
+    }
+
     wp_send_json_success( array(
         'tracking_enabled' => $enabled,
+        'store_api_key'    => $store_api_key,
         'message'          => 'yes' === $enabled
             ? __( 'Storefront visitor telemetry enabled successfully.', 'amazer-visitor-intelligence' )
             : __( 'Storefront visitor telemetry paused.', 'amazer-visitor-intelligence' ),
