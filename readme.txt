@@ -17,15 +17,15 @@ Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal v
 ### Key Capabilities:
 * **Real-Time Reverse-IP Intelligence**: Automatically identifies corporate visitor networks, company names, industry, and corporate headquarters.
 * **Corporate IP & Telemetry**: Inspect individual company visits, duration on site, and specific browsed URLs.
-* **High-Intent & Conversion Tracking**: Automatically highlights visitors spending time on commercial intent pages and tracks goal conversions.
-* **Competitor Audience Overlap & Slipped Prospects**: Optionally participates in the Amazer B2B network to surface anonymous cross-store shopping signals across participating stores.
+* **High Intent Visitors & Conversion Tracking**: Automatically highlights visitors spending time on commercial intent pages and tracks goal conversions.
+* **Competitor Visitors Overlap & Lost Conversion**: Optionally participates in the Amazer B2B network to surface anonymous cross-store shopping signals across participating stores.
 * **Explicit Opt-in Consent**: Full compliance with privacy standards and WordPress Guideline 7. Enable or disable storefront telemetry anytime from the dashboard.
 * **Freemium & Premium Access**: Includes a free tier across all dashboard screens, with optional Premium subscription upgrades via PayPal for unlimited leads and unmasked B2B contact details.
 
 ### 3rd Party Service Disclosure
 This plugin relies on the following external SaaS services:
 
-1. **Amazer Cloud API (by Plestar Inc.)** — Performs real-time reverse-IP resolution, geolocation lookup, company enrichment, and optional cross-store B2B network matching (Footprint & Slipped) across participating stores.
+1. **Amazer Cloud API (by Plestar Inc.)** — Performs real-time reverse-IP resolution, geolocation lookup, company enrichment, and optional cross-store B2B network matching (Visitors Overlap & Lost Conversion) across participating stores.
    * **Service URL**: https://apps.plestarinc.com:3011
    * **Terms of Service**: https://plestar.net/amazer-analytics/terms.html
    * **Privacy Policy**: https://plestar.net/amazer-analytics/privacy.html
@@ -62,7 +62,7 @@ No. In strict compliance with WordPress.org Guideline 7, storefront telemetry re
 = Does this plugin slow down my store? =
 No. Visitor telemetry is dispatched asynchronously using the browser's native `navigator.sendBeacon` API. If `sendBeacon` is unsupported, it falls back to a non-blocking background fetch call that never impedes page render time or customer experience.
 
-= How does Cross-Store Audience Overlap & Slipped matching work? =
+= How does Cross-Store Visitors Overlap & Lost Conversion matching work? =
 When enabled, anonymized IP telemetry from participating stores running the plugin is matched on the Amazer Cloud API to highlight cross-store market intent without exposing unauthorized third-party browser data or personal consumer PII.
 
 = Where are Terms and Privacy hosted? =
@@ -71,4 +71,4 @@ Full Terms of Service and Privacy Policy are available at https://plestar.net/am
 == Changelog ==
 
 = 1.0.0 =
-* Initial public release with real-time reverse-IP lookup, High Intent, Conversion, Slipped, Competitor Footprint, and PayPal Premium subscriptions.
+* Initial public release with real-time reverse-IP lookup, High Intent Visitors, Conversion, Lost Conversion, Visitors Overlap, and PayPal Premium subscriptions.
