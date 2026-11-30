@@ -347,7 +347,7 @@ function amazer_via_register_admin_dashboard_menu() {
         'high_intent'  => __( 'High Intent', 'amazer-visitor-intelligence' ),
         'conversion'   => __( 'Conversion', 'amazer-visitor-intelligence' ),
         'slipped'      => __( 'Slipped', 'amazer-visitor-intelligence' ),
-        'footprint'    => __( 'Footprint', 'amazer-visitor-intelligence' ),
+        'footprint'    => __( 'Audience Overlap', 'amazer-visitor-intelligence' ),
         'settings'     => __( 'Settings', 'amazer-visitor-intelligence' ),
     );
 

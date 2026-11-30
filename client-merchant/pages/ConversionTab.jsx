@@ -361,7 +361,7 @@ export default function ConversionTab({
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Events</span>
           <span className="text-2xl font-black text-slate-900 mt-2 block font-mono">{totalConversionEvents}</span>
-          <p className="text-[11px] text-slate-500 mt-1">Goal page hits</p>
+          <p className="text-[11px] text-slate-500 mt-1">Goal page visits</p>
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">

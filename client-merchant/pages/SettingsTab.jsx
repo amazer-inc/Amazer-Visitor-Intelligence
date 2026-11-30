@@ -132,7 +132,7 @@ export default function SettingsTab({
                       ? ` • PayPal ID: ${billingInfo.paypal_subscription_id}`
                       : ''
                   }`
-                : 'Free limits: 5 companies, 15 traffic rows, 5 intent/conversion leads, 3 slipped, 1 competitor & 3 footprint hits.'}
+                : 'Free limits: 5 companies, 15 traffic rows, 5 intent/conversion leads, 3 slipped, 1 competitor & 3 audience overlap visits.'}
             </p>
           </div>
         </div>
@@ -370,7 +370,7 @@ export default function SettingsTab({
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">
-                  Comma-separated domains tracked in Footprint & Slipped screens.
+                  Comma-separated domains tracked in Audience Overlap & Slipped screens.
                 </span>
               </div>
             </form>

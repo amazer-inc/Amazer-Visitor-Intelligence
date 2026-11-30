@@ -147,7 +147,7 @@ export default function PayPalUpgradeModal({
                 </span>
               </h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                Unlock unlimited B2B company contacts, competitor footprint matches, and full historical telemetry.
+                Unlock unlimited B2B company contacts, competitor audience overlap matches, and full historical telemetry.
               </p>
             </div>
           </div>
@@ -182,7 +182,7 @@ export default function PayPalUpgradeModal({
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>1 competitor domain & 3 footprint hits</span>
+                  <span>1 competitor domain & 3 audience overlap visits</span>
                 </li>
               </ul>
             </div>
@@ -208,7 +208,7 @@ export default function PayPalUpgradeModal({
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited competitors & footprint matches</span>
+                  <span>Unlimited competitors & audience overlap matches</span>
                 </li>
               </ul>
             </div>

@@ -781,7 +781,7 @@ export default function TrafficTab({
                 className="bg-transparent border-none text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1"
                 aria-label="Sort visitor log"
               >
-                <option value="hits">Highest Total Hits</option>
+                <option value="hits">Highest Total Visits</option>
                 <option value="unique_pages">Most Pages Visited</option>
                 <option value="duration">Longest Dwell Duration</option>
                 <option value="date">Date</option>
@@ -812,7 +812,7 @@ export default function TrafficTab({
                 <th className="py-2.5 px-2 text-left bg-slate-50">Location</th>
                 <th className="py-2.5 px-1.5 text-center bg-slate-50">Visitor Type</th>
                 <th className="py-2.5 px-2 text-left bg-slate-50">Entity / Network</th>
-                <th className="py-2.5 px-1.5 text-center bg-slate-50">Hits</th>
+                <th className="py-2.5 px-1.5 text-center bg-slate-50">Visits</th>
                 <th className="py-2.5 px-1.5 text-center bg-slate-50">Pages</th>
                 <th className="py-2.5 px-1.5 text-center bg-slate-50">Duration</th>
                 <th className="py-2.5 px-2 text-left bg-slate-50">Traffic Source</th>
@@ -928,9 +928,9 @@ export default function TrafficTab({
                       <td className="py-2.5 px-1.5 text-center whitespace-nowrap">
                         <span
                           className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-mono font-bold text-xs inline-flex items-center"
-                          title={`Total page view hits: ${row.totalHits}`}
+                          title={`Total page view visits: ${row.totalHits}`}
                         >
-                          {row.totalHits} {row.totalHits === 1 ? 'hit' : 'hits'}
+                          {row.totalHits} {row.totalHits === 1 ? 'visit' : 'visits'}
                         </span>
                       </td>
 

@@ -434,7 +434,7 @@ export default function DashboardTab({
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0"></span>
                     <span>{day.date}:</span>
                     <span className="font-bold text-blue-300">
-                      {day.count} {day.count === 1 ? 'hit' : 'hits'}
+                      {day.count} {day.count === 1 ? 'visit' : 'visits'}
                     </span>
                   </div>
 
@@ -538,7 +538,7 @@ export default function DashboardTab({
               </button>
             )}
             <span className="text-[11px] text-slate-400 ml-auto">
-              {totalHitsCount} {totalHitsCount === 1 ? 'hit' : 'hits'} matching custom range
+              {totalHitsCount} {totalHitsCount === 1 ? 'visit' : 'visits'} matching custom range
             </span>
           </div>
         )}
@@ -555,7 +555,7 @@ export default function DashboardTab({
           {/* Card 1: Visitors – Total Hits */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-shadow min-w-0 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Total Hits</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Total Visits</span>
               <span className="p-2 rounded-xl bg-blue-50 text-blue-600 shrink-0">
                 <Eye className="w-4 h-4" />
               </span>

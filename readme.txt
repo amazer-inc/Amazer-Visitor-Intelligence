@@ -18,7 +18,7 @@ Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal v
 * **Real-Time Reverse-IP Intelligence**: Automatically identifies corporate visitor networks, company names, industry, and corporate headquarters.
 * **Corporate IP & Telemetry**: Inspect individual company visits, duration on site, and specific browsed URLs.
 * **High-Intent & Conversion Tracking**: Automatically highlights visitors spending time on commercial intent pages and tracks goal conversions.
-* **Competitor Footprint & Slipped Prospects**: Optionally participates in the Amazer B2B network to surface anonymous cross-store shopping signals across participating stores.
+* **Competitor Audience Overlap & Slipped Prospects**: Optionally participates in the Amazer B2B network to surface anonymous cross-store shopping signals across participating stores.
 * **Explicit Opt-in Consent**: Full compliance with privacy standards and WordPress Guideline 7. Enable or disable storefront telemetry anytime from the dashboard.
 * **Freemium & Premium Access**: Includes a free tier across all dashboard screens, with optional Premium subscription upgrades via PayPal for unlimited leads and unmasked B2B contact details.
 
@@ -62,7 +62,7 @@ No. In strict compliance with WordPress.org Guideline 7, storefront telemetry re
 = Does this plugin slow down my store? =
 No. Visitor telemetry is dispatched asynchronously using the browser's native `navigator.sendBeacon` API. If `sendBeacon` is unsupported, it falls back to a non-blocking background fetch call that never impedes page render time or customer experience.
 
-= How does Cross-Store Footprint & Slipped matching work? =
+= How does Cross-Store Audience Overlap & Slipped matching work? =
 When enabled, anonymized IP telemetry from participating stores running the plugin is matched on the Amazer Cloud API to highlight cross-store market intent without exposing unauthorized third-party browser data or personal consumer PII.
 
 = Where are Terms and Privacy hosted? =

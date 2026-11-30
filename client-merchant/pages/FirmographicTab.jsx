@@ -276,7 +276,7 @@ export default function FirmographicTab({
                     <span className="font-semibold text-slate-800">
                       {uniquePagesVisited} {uniquePagesVisited === 1 ? 'Page' : 'Pages'}
                       <span className="text-slate-400 font-normal ml-1">
-                        ({totalHitsCount} {totalHitsCount === 1 ? 'Total Hit' : 'Total Hits'})
+                        ({totalHitsCount} {totalHitsCount === 1 ? 'Total Visit' : 'Total Visits'})
                       </span>
                     </span>
                   </div>
@@ -441,7 +441,7 @@ export default function FirmographicTab({
                 <th className="py-3 px-4 w-12 text-center">S.No</th>
                 <th className="py-3 px-4">IP Address</th>
                 <th className="py-3 px-4">Company Name</th>
-                <th className="py-3 px-4 text-center">Total Hits</th>
+                <th className="py-3 px-4 text-center">Total Visits</th>
                 <th className="py-3 px-4 text-center">Page Visits</th>
                 <th className="py-3 px-4 text-center">Duration</th>
                 <th className="py-3 px-4">Industry Vertical</th>
