@@ -147,7 +147,7 @@ export default function PayPalUpgradeModal({
                 </span>
               </h3>
               <p className="text-xs text-slate-300 mt-0.5">
-                Unlock unlimited B2B company contacts, competitor audience overlap matches, and full historical telemetry.
+                Unlock unlimited B2B company , competitor visitors overlap matches, and full historical telemetry.
               </p>
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function PayPalUpgradeModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
               <div className="font-bold text-slate-700 flex items-center justify-between">
-                <span>Normal (Free)</span>
+                <span>Normal Users</span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 font-semibold">
                   Current Limits
                 </span>
@@ -174,15 +174,15 @@ export default function PayPalUpgradeModal({
               <ul className="space-y-1.5 text-slate-600">
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Up to 5 full company profiles</span>
+                  <span>Up to 10 Firmographic Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Up to 15 general traffic rows</span>
+                  <span>Up to 10 Visitors Overlap Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>1 competitor domain & 3 audience overlap visits</span>
+                  <span>Up to 5 Lost Conversion Data</span>
                 </li>
               </ul>
             </div>
@@ -191,7 +191,7 @@ export default function PayPalUpgradeModal({
               <div className="font-bold text-indigo-950 flex items-center justify-between">
                 <span className="flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  Premium Plan
+                  Premium Users
                 </span>
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-600 text-white font-bold">
                   Unlimited
@@ -200,15 +200,15 @@ export default function PayPalUpgradeModal({
               <ul className="space-y-1.5 text-indigo-900 font-medium">
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited B2B contact & email reveals</span>
+                  <span>Unlimited Firmographic Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited traffic, lost conversion & high intent traffic leads</span>
+                  <span>Unlimited Visitors Overlap Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited competitors & audience overlap matches</span>
+                  <span>Unlimited Lost Conversion Data</span>
                 </li>
               </ul>
             </div>

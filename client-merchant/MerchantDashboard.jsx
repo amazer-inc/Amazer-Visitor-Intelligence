@@ -643,10 +643,6 @@ export default function MerchantDashboard() {
               </span>
             </h1>
           </div>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Real-time corporate reverse-IP identification for{' '}
-            <strong className="text-slate-700 font-semibold">{wpSettings.storeUrl}</strong>
-          </p>
         </div>
 
         {/* Top Controls */}

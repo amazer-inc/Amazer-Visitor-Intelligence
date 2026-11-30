@@ -523,7 +523,7 @@ export default function SlippedTab({
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-4 w-12 text-center">S.No</th>
-                <th className="py-3 px-4">Prospect Profile</th>
+                <th className="py-3 px-4">Visitors</th>
                 <th className="py-3 px-4">Traffic Source</th>
                 <th className="py-3 px-4">Device & Tech</th>
                 <th className="py-3 px-4">Page Viewed on Your Store</th>

@@ -132,7 +132,7 @@ export default function SettingsTab({
                       ? ` • PayPal ID: ${billingInfo.paypal_subscription_id}`
                       : ''
                   }`
-                : 'Free limits: 5 companies, 15 traffic rows, 5 intent/conversion leads, 3 lost conversions, 1 competitor & 3 audience overlap visits.'}
+                : 'Free limits: Up to 10 firmographic data, 10 visitors overlap data & 5 lost conversion data.'}
             </p>
           </div>
         </div>
@@ -172,6 +172,11 @@ export default function SettingsTab({
         </div>
       </div>
 
+      {/* Settings Section Heading */}
+      <div className="px-1 pt-1">
+        <h2 className="text-base font-bold text-slate-900">Settings</h2>
+      </div>
+
       {/* Full-Width 2-Column Bento Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
         {/* Card 1: Intent & Conversion URL Rules */}
@@ -184,7 +189,7 @@ export default function SettingsTab({
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    High Intent Traffic & Conversion URL Rules
+                    High Intent Visitors & Conversion Pages
                   </h3>
                   <p className="text-xs text-slate-500">
                     Classify buying intent pages and goal conversion paths.
@@ -370,7 +375,7 @@ export default function SettingsTab({
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white"
                 />
                 <span className="text-[11px] text-slate-400 mt-1 block">
-                  Comma-separated domains tracked in Audience Overlap & Lost Conversion screens.
+                  Comma-separated domains tracked in Visitors Overlap & Lost Conversion screens.
                 </span>
               </div>
             </form>

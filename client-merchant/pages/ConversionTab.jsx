@@ -583,7 +583,7 @@ export default function ConversionTab({
                 className="bg-transparent border-none text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer pr-1"
               >
                 <option value="date">Conversion Date</option>
-                <option value="ip">IP Address</option>
+                <option value="ip">Visitors</option>
                 <option value="country">Country</option>
               </select>
               <button
@@ -604,7 +604,7 @@ export default function ConversionTab({
             <thead className="sticky top-0 z-10 bg-slate-50 shadow-2xs border-b border-slate-200">
               <tr className="text-slate-500 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap">
                 <th className="py-3.5 px-4 w-12 text-center bg-slate-50">S.No</th>
-                <th className="py-3.5 px-4 text-left bg-slate-50">IP Address</th>
+                <th className="py-3.5 px-4 text-left bg-slate-50">Visitors</th>
                 <th className="py-3.5 px-4 text-left bg-slate-50">Country</th>
                 <th className="py-3.5 px-4 text-center bg-slate-50">Visitor Type</th>
                 <th className="py-3.5 px-4 text-left bg-slate-50">Traffic Source</th>

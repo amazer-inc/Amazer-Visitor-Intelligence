@@ -785,7 +785,7 @@ export default function TrafficTab({
                 <option value="unique_pages">Most Pages Visited</option>
                 <option value="duration">Longest Dwell Duration</option>
                 <option value="date">Date</option>
-                <option value="ip">IP Address</option>
+                <option value="ip">Visitors</option>
               </select>
               <button
                 type="button"
@@ -808,7 +808,7 @@ export default function TrafficTab({
             <thead className="sticky top-0 z-10 bg-slate-50 shadow-2xs border-b border-slate-200">
               <tr className="text-slate-500 font-bold uppercase tracking-wider text-[10px] sm:text-[11px] whitespace-nowrap">
                 <th className="py-2.5 px-2 w-8 text-center bg-slate-50">S.No</th>
-                <th className="py-2.5 px-2 text-left bg-slate-50">IP Address</th>
+                <th className="py-2.5 px-2 text-left bg-slate-50">Visitors</th>
                 <th className="py-2.5 px-2 text-left bg-slate-50">Location</th>
                 <th className="py-2.5 px-1.5 text-center bg-slate-50">Visitor Type</th>
                 <th className="py-2.5 px-2 text-left bg-slate-50">Entity / Network</th>

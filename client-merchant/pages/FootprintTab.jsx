@@ -352,7 +352,7 @@ export default function FootprintTab({
       {/* Unified Search & Filters Row */}
       <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-bold text-slate-900">Competitor Audience Overlap</h3>
+          <h3 className="text-sm font-bold text-slate-900">Competitor Visitors Overlap</h3>
           <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">
             {filteredRecords.length} records
           </span>
@@ -449,12 +449,12 @@ export default function FootprintTab({
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[11px]">
-                <th className="py-3 px-4">Visitor / Company IP</th>
+                <th className="py-3 px-4">Visitors</th>
                 <th className="py-3 px-4">Competitor Site</th>
                 <th className="py-3 px-4">Competitor Page Visited</th>
                 <th className="py-3 px-4">Our Store Interaction</th>
                 <th className="py-3 px-4">Dwell & Device</th>
-                <th className="py-3 px-4">Cross-Shop Date & Time</th>
+                <th className="py-3 px-4">Date & Time</th>
                 <th className="py-3 px-4 text-right">Market Intent</th>
               </tr>
             </thead>
@@ -463,7 +463,7 @@ export default function FootprintTab({
                 <tr>
                   <td colSpan="7" className="py-12 text-center text-slate-400">
                     <Compass className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                    <p className="font-semibold text-slate-600">No competitor audience overlap records matched your criteria.</p>
+                    <p className="font-semibold text-slate-600">No competitor visitors overlap records matched your criteria.</p>
                     <p className="text-xs text-slate-400 mt-1">
                       Add more competitor domains to your watchlist or check back as visitors browse the Amazer B2B network.
                     </p>
