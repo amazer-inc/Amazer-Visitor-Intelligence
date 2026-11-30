@@ -540,7 +540,7 @@ export default function SlippedTab({
                 </tr>
               ) : (
                 filteredRecords.map((r, idx) => {
-                  const isLockedRow = r.isLockedServer || (planMeta?.plan_tier !== 'premium' && idx >= 3);
+                  const isLockedRow = r.isLockedServer || (planMeta?.plan_tier !== 'premium' && idx >= 5);
                   const DeviceIcon =
                     r.deviceType === 'Mobile' ? Smartphone : r.deviceType === 'Tablet' ? Laptop : Monitor;
 

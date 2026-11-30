@@ -23,9 +23,10 @@ const STAFF_SECRET_KEY = process.env.STAFF_SECRET_KEY || 'svt_secret_staff_key_2
 // Freemium Plan Limits & Security Helpers
 // ============================================================================
 const FREE_LIMITS = {
-  MAX_COMPANIES: 5,
-  MAX_GENERAL_VISITORS: 15,
-  MAX_FOOTPRINT_MATCHES: 3,
+  MAX_COMPANIES: 10,
+  MAX_GENERAL_VISITORS: null, // Unlimited general traffic view for Normal users
+  MAX_FOOTPRINT_MATCHES: 10,
+  MAX_SLIPPED_MATCHES: 5,
   MAX_COMPETITOR_DOMAINS: 1,
   RETENTION_DAYS: 7,
 };
@@ -1332,9 +1333,9 @@ app.get('/api/v1/analytics/slipped', rateLimitMiddleware, async (req, res) => {
       }
     }
 
-    // Privacy + Plan Gating: Never return competitor store/company; mask IP beyond Free limit (3)
+    // Privacy + Plan Gating: Never return competitor store/company; mask IP beyond Free limit (5)
     const gatedSlipped = slippedList.map((item, idx) => {
-      const locked = !isPremium && idx >= 3;
+      const locked = !isPremium && idx >= FREE_LIMITS.MAX_SLIPPED_MATCHES;
       return {
         ...item,
         is_locked: locked,
@@ -1427,7 +1428,7 @@ app.get('/api/v1/analytics/visitor-detail', rateLimitMiddleware, async (req, res
       );
 
       const limitedCompanies = applyCompanyPlanLimits(companyList, isPremium);
-      const visibleGeneralHits = isPremium ? generalHits : generalHits.slice(0, FREE_LIMITS.MAX_GENERAL_VISITORS);
+      const visibleGeneralHits = generalHits;
 
       return res.json({
         companies: limitedCompanies.companies,
@@ -1443,10 +1444,7 @@ app.get('/api/v1/analytics/visitor-detail', rateLimitMiddleware, async (req, res
             general_total: generalHits.length,
             general_unlocked: visibleGeneralHits.length,
           },
-          limit_reached: !isPremium && (
-            limitedCompanies.totalCount > FREE_LIMITS.MAX_COMPANIES ||
-            generalHits.length > FREE_LIMITS.MAX_GENERAL_VISITORS
-          ),
+          limit_reached: !isPremium && limitedCompanies.totalCount > FREE_LIMITS.MAX_COMPANIES,
         },
         db_name: getActiveDbName(),
         is_connected: true,

@@ -831,7 +831,7 @@ export default function TrafficTab({
               ) : (
                 paginatedTraffic.map((row, idx) => {
                   const sNo = (currentPage - 1) * pageSize + idx + 1;
-                  const isLockedRow = planMeta?.plan_tier !== 'premium' && sNo > 15;
+                  const isLockedRow = false;
                   return (
                     <tr
                       key={row.ip}
