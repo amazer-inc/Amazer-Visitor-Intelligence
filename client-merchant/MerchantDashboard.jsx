@@ -814,6 +814,7 @@ export default function MerchantDashboard() {
             companies={companies}
             generalVisitors={combinedGeneralVisitors}
             allHits={allHits}
+            trackingEnabled={trackingEnabled}
             slippedEnabled={slippedEnabled}
             slippedWindow={slippedWindow}
             competitorUrls={competitorUrls}
@@ -829,6 +830,7 @@ export default function MerchantDashboard() {
             companies={companies}
             generalVisitors={combinedGeneralVisitors}
             allHits={allHits}
+            trackingEnabled={trackingEnabled}
             competitorUrls={competitorUrls}
             wpSettings={wpSettings}
             planMeta={planMeta}

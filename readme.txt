@@ -63,7 +63,7 @@ No. In strict compliance with WordPress.org Guideline 7, storefront telemetry re
 No. Visitor telemetry is dispatched asynchronously using the browser's native `navigator.sendBeacon` API. If `sendBeacon` is unsupported, it falls back to a non-blocking background fetch call that never impedes page render time or customer experience.
 
 = How does Cross-Store Visitors Overlap & Lost Conversion matching work? =
-When enabled, anonymized IP telemetry from participating stores running the plugin is matched on the Amazer Cloud API to highlight cross-store market intent without exposing unauthorized third-party browser data or personal consumer PII.
+When enabled by the administrator, visitor IP addresses and page-visit telemetry from participating stores running the plugin are sent to the Amazer Cloud API to perform corporate reverse-IP identification and cross-store market intent matching without exposing unauthorized third-party browser data.
 
 = Where are Terms and Privacy hosted? =
 Full Terms of Service and Privacy Policy are available at https://plestar.net/amazer-analytics/terms.html and https://plestar.net/amazer-analytics/privacy.html.

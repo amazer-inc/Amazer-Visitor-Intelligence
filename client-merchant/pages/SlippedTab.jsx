@@ -32,6 +32,7 @@ export default function SlippedTab({
   generalVisitors = [],
   allHits = [],
   slippedEnabled = true,
+  trackingEnabled = false,
   slippedWindow = '48h',
   competitorUrls = '',
   conversionUrls = '',
@@ -47,7 +48,7 @@ export default function SlippedTab({
   const [liveSlipped, setLiveSlipped] = useState([]);
 
   useEffect(() => {
-    if (!slippedEnabled || !wpSettings.apiUrl || !wpSettings.storeUrl) {
+    if (!trackingEnabled || !slippedEnabled || !wpSettings.apiUrl || !wpSettings.storeUrl) {
       setLiveSlipped([]);
       return;
     }
@@ -79,7 +80,7 @@ export default function SlippedTab({
     };
 
     fetchSlipped();
-  }, [slippedEnabled, slippedWindow, competitorUrls, conversionUrls, wpSettings.apiUrl, wpSettings.storeUrl]);
+  }, [trackingEnabled, slippedEnabled, slippedWindow, competitorUrls, conversionUrls, wpSettings.apiUrl, wpSettings.storeUrl]);
 
   // Build raw slipped records: prioritize live competitor-conversion matches (IP-masked only, zero company details)
   const rawSlippedRecords = useMemo(() => {

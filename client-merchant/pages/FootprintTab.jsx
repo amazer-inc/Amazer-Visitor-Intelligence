@@ -108,6 +108,7 @@ export default function FootprintTab({
   companies = [],
   generalVisitors = [],
   allHits = [],
+  trackingEnabled = false,
   competitorUrls = '',
   wpSettings = {},
   planMeta = {},
@@ -138,9 +139,12 @@ export default function FootprintTab({
   const isPremium = planMeta?.plan_tier === 'premium';
   const [watchlistLimitMsg, setWatchlistLimitMsg] = useState(false);
 
-  // Fetch Live Cross-Store hits from Central Backend
+  // Fetch Live Cross-Store hits from Central Backend (only after explicit opt-in consent)
   const fetchLiveFootprints = async () => {
-    if (!wpSettings.apiUrl || !wpSettings.storeUrl) return;
+    if (!trackingEnabled || !wpSettings.apiUrl || !wpSettings.storeUrl) {
+      setLiveFootprints([]);
+      return;
+    }
     setLoadingFootprints(true);
     try {
       const headers = {};
@@ -164,8 +168,12 @@ export default function FootprintTab({
   };
 
   useEffect(() => {
-    fetchLiveFootprints();
-  }, [competitorList]);
+    if (trackingEnabled) {
+      fetchLiveFootprints();
+    } else {
+      setLiveFootprints([]);
+    }
+  }, [competitorList, trackingEnabled]);
 
   // Add Competitor to Watchlist
   const handleAddCompetitor = async (e) => {
