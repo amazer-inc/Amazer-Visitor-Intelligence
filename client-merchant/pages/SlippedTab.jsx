@@ -589,55 +589,96 @@ export default function SlippedTab({
 
                       {/* Traffic Source */}
                       <td className="py-3.5 px-4">
-                        <span
-                          className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border inline-block truncate max-w-[150px] ${r.sourceBadgeClass}`}
-                        >
-                          {r.sourceLabel}
-                        </span>
+                        {isLockedRow ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-md border bg-slate-100 text-slate-500 border-slate-200">
+                            <Lock className="w-3 h-3" />
+                            <span>Locked</span>
+                          </span>
+                        ) : (
+                          <span
+                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-md border inline-block truncate max-w-[150px] ${r.sourceBadgeClass}`}
+                          >
+                            {r.sourceLabel}
+                          </span>
+                        )}
                       </td>
 
                       {/* Device & Tech */}
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-2">
-                          <DeviceIcon className="w-4 h-4 text-slate-500 shrink-0" />
-                          <div className="text-[11px]">
-                            <span className="font-semibold text-slate-800 block">{r.deviceType}</span>
-                            <span className="text-slate-400 truncate block max-w-[130px] font-mono text-[10px]">
-                              {r.browser}
-                            </span>
+                        {isLockedRow ? (
+                          <div className="flex items-center gap-2 text-slate-400">
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
+                            <div className="text-[11px]">
+                              <span className="font-semibold block">••••••</span>
+                              <span className="text-[10px]">Locked</span>
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <DeviceIcon className="w-4 h-4 text-slate-500 shrink-0" />
+                            <div className="text-[11px]">
+                              <span className="font-semibold text-slate-800 block">{r.deviceType}</span>
+                              <span className="text-slate-400 truncate block max-w-[130px] font-mono text-[10px]">
+                                {r.browser}
+                              </span>
+                            </div>
+                          </div>
+                        )}
                       </td>
 
                       {/* Activity on Your Store */}
                       <td className="py-3.5 px-4">
-                        <div className="space-y-0.5">
-                          <span className="font-mono text-[11px] font-semibold px-2 py-0.5 bg-slate-100 rounded border border-slate-200 truncate block max-w-[200px] text-slate-700">
-                            {r.lastPage}
-                          </span>
-                          <span className="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
-                            <Clock className="w-3 h-3 text-slate-400" />
-                            {r.dwellFormatted} on site
-                          </span>
-                        </div>
+                        {isLockedRow ? (
+                          <div className="space-y-0.5">
+                            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 bg-slate-100 rounded border border-slate-200 inline-flex items-center gap-1 text-slate-400">
+                              <Lock className="w-3 h-3" />
+                              <span>/•••••• (Premium)</span>
+                            </span>
+                            <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                              <Clock className="w-3 h-3 text-slate-300" />
+                              ••• on site
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <span className="font-mono text-[11px] font-semibold px-2 py-0.5 bg-slate-100 rounded border border-slate-200 truncate block max-w-[200px] text-slate-700">
+                              {r.lastPage}
+                            </span>
+                            <span className="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
+                              <Clock className="w-3 h-3 text-slate-400" />
+                              {r.dwellFormatted} on site
+                            </span>
+                          </div>
+                        )}
                       </td>
 
                       {/* Slipped Event (Anonymous Network Signal) */}
                       <td className="py-3.5 px-4">
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
-                            <span className="font-semibold text-slate-900 text-xs">
-                              {r.slippedTimeStr}
+                        {isLockedRow ? (
+                          <button
+                            type="button"
+                            onClick={onOpenUpgrade}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-[11px] font-bold cursor-pointer transition-colors"
+                          >
+                            <Lock className="w-3 h-3" />
+                            <span>Upgrade to View</span>
+                          </button>
+                        ) : (
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0"></span>
+                              <span className="font-semibold text-slate-900 text-xs">
+                                {r.slippedTimeStr}
+                              </span>
+                            </div>
+                            <span className="text-[10px] text-slate-400 block font-mono">
+                              {r.slippedDateStr}
+                            </span>
+                            <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 inline-block mt-0.5">
+                              External Conversion Confirmed
                             </span>
                           </div>
-                          <span className="text-[10px] text-slate-400 block font-mono">
-                            {r.slippedDateStr}
-                          </span>
-                          <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-1.5 py-0.2 rounded border border-rose-200 inline-block mt-0.5">
-                            External Conversion Confirmed
-                          </span>
-                        </div>
+                        )}
                       </td>
                     </tr>
                   );
