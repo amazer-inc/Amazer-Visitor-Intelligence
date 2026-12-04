@@ -62,6 +62,16 @@ No. Visitor telemetry uses non-blocking background requests (`navigator.sendBeac
 = How does Cross-Store Visitors Overlap & Lost Conversion matching work? =
 When enabled by the administrator, visitor IP addresses and page-visit telemetry are sent to the Amazer Cloud API for corporate reverse-IP identification and cross-store market intent matching.
 
+== Screenshots ==
+
+1. Dashboard overview with real-time visitor metrics, country, traffic source, and device breakdowns.
+2. Visitors log showing masked corporate IPs, locations, visitor types, and identified companies.
+3. High Intent Visitors analytics with 14-day activity chart and most visited intent URLs.
+4. Conversion tracking dashboard with conversion events over time and acquisition channels.
+5. Lost Conversion activity log showing cross-store competitor conversion signals.
+6. Firmography detail view displaying full corporate metadata and page visit history.
+7. Settings page for High Intent & Conversion URLs, competitor attribution, and opt-in privacy controls.
+
 == Changelog ==
 
 = 1.0.0 =
