@@ -26,7 +26,6 @@ Turn anonymous website visitors into warm B2B leads. Reveal visiting companies, 
 This plugin connects to the following external services (only after explicit administrator action):
 
 1. **Amazer Cloud API (by Amazer Inc. / Plestar Inc.)** — Performs reverse-IP company identification, geolocation lookup, and optional cross-store matching (Visitors Overlap & Lost Conversion) after the administrator enables tracking.
-   * **Service URL**: https://apps.plestarinc.com:3011
    * **Website**: https://amazerinc.com/amazer-analytics.html
    * **Terms of Service**: https://plestar.net/amazer-analytics/terms.html
    * **Privacy Policy**: https://plestar.net/amazer-analytics/privacy.html
