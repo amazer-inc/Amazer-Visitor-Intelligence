@@ -69,8 +69,9 @@ When enabled by the administrator, visitor IP addresses and page-visit telemetry
 3. High Intent Visitors analytics with 14-day activity chart and most visited intent URLs.
 4. Conversion tracking dashboard with conversion events over time and acquisition channels.
 5. Lost Conversion activity log showing cross-store competitor conversion signals.
-6. Firmography detail view displaying full corporate metadata and page visit history.
-7. Settings page for High Intent & Conversion URLs, competitor attribution, and opt-in privacy controls.
+6. Visitors Overlap screen revealing cross-store competitor shopping and market intent signals.
+7. Firmography detail view displaying full corporate metadata and page visit history.
+8. Settings page for High Intent Visitors & Conversion Pages, competitor attribution, and opt-in privacy controls.
 
 == Changelog ==
 
