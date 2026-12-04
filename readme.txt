@@ -1,6 +1,6 @@
 === Amazer Visitor Intelligence ===
 Contributors: amazerinc, amazerplugins
-Tags: b2b analytics, visitor intelligence, company reveal, reverse ip, visitor tracking
+Tags: website visitors intelligence, anonymous website visitors identification, anonymous website visitors tracking, audience overlap tracker, lost conversion tracker, lost sales tracker
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
