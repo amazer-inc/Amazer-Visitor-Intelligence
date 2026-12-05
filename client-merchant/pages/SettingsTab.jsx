@@ -438,7 +438,7 @@ export default function SettingsTab({
               <strong className={trackingEnabled ? 'text-emerald-700' : 'text-amber-700'}>
                 {trackingEnabled ? 'Enabled' : 'Paused'}
               </strong>
-              . Review our{' '}
+              . Uses one lightweight analytics cookie (<code className="font-mono">amz_vid</code>, 1 year) to recognize returning visits without storing personal details. Review our{' '}
               <a
                 href="https://plestar.net/amazer-analytics/terms.html"
                 target="_blank"
