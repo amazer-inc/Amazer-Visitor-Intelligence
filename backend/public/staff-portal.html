@@ -463,28 +463,33 @@
   </div>
 
   <script>
-    // Master Config: Injected directly from config.php by server.js or fetched dynamically
+    // Master Config: Auto-detect origin so Live Cloud (3011) and Local Dev (4000) both work seamlessly
+    const isLocalHost = ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    const originUrl = window.location.origin && window.location.origin !== 'null'
+      ? window.location.origin
+      : 'http://localhost:4000';
+
     const masterConfig = window.AMAZER_CONFIG || {
-      environment: 'local',
-      activeUrl: 'http://localhost:4000',
+      environment: isLocalHost ? 'local' : 'live',
+      activeUrl: originUrl,
       localUrl: 'http://localhost:4000',
       liveUrl: 'https://apps.plestarinc.com:3011'
     };
 
-    let currentApiUrl = masterConfig.activeUrl || '';
+    let currentApiUrl = originUrl;
     const STAFF_TOKEN = 'svt_secret_staff_key_2026';
     let allStores = [];
     let currentFilter = 'ALL';
 
     function getApiUrl() {
-      return (currentApiUrl || '').replace(/\/+$/, '');
+      return (currentApiUrl || window.location.origin || '').replace(/\/+$/, '');
     }
 
     function updateEnvBadge(env) {
       const badge = document.getElementById('master-env-badge');
       const text = document.getElementById('master-env-text');
       if (!badge || !text) return;
-      if (env === 'live') {
+      if (env === 'live' || !isLocalHost) {
         badge.className = 'inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200';
         text.textContent = 'Mode: Live Cloud (3011)';
       } else {
@@ -494,18 +499,7 @@
     }
 
     async function loadMasterConfig() {
-      try {
-        const res = await fetch('/api/v1/config');
-        if (res.ok) {
-          const cfg = await res.json();
-          if (cfg && cfg.activeUrl) {
-            currentApiUrl = cfg.activeUrl;
-            updateEnvBadge(cfg.environment);
-          }
-        }
-      } catch (e) {
-        updateEnvBadge(masterConfig.environment);
-      }
+      updateEnvBadge(isLocalHost ? 'local' : 'live');
     }
 
     function showToast(msg) {
