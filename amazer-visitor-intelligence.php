@@ -3,7 +3,7 @@
  * Plugin Name: Amazer Visitor Intelligence
  * Plugin URI: https://amazerinc.com/amazer-analytics.html
  * Description: Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal visiting company names, corporate IPs, and pages without forms.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Amazer
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AMAZER_VIA_VERSION', '1.0.0' );
+define( 'AMAZER_VIA_VERSION', '1.0.1' );
 define( 'AMAZER_VIA_PLUGIN_FILE', __FILE__ );
 define( 'AMAZER_VIA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AMAZER_VIA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -200,9 +200,51 @@ function amazer_via_ajax_flush_batch() {
         wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
     }
     $count = amazer_via_flush_pending_hits();
-    wp_send_json_success( array( 'synced_count' => (int) $count ) );
+    $remaining = array();
+    if ( 0 === (int) $count && 'yes' === get_option( 'amazer_via_tracking_enabled', 'no' ) ) {
+        $pending = get_option( 'amazer_via_pending_hits', array() );
+        if ( is_array( $pending ) && ! empty( $pending ) ) {
+            $remaining = $pending;
+        }
+    }
+    wp_send_json_success( array(
+        'synced_count' => (int) $count,
+        'pending_hits' => $remaining,
+    ) );
 }
 add_action( 'wp_ajax_amazer_via_flush_batch', 'amazer_via_ajax_flush_batch' );
+
+/**
+ * AJAX Handler: Clear pending hits after browser fallback batch sync succeeds
+ */
+function amazer_via_ajax_clear_pending_hits() {
+    check_ajax_referer( 'amazer_via_nonce', 'nonce' );
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+    }
+    delete_option( 'amazer_via_pending_hits' );
+    wp_send_json_success( array( 'cleared' => true ) );
+}
+add_action( 'wp_ajax_amazer_via_clear_pending_hits', 'amazer_via_ajax_clear_pending_hits' );
+
+/**
+ * AJAX Handler: Persist store API key after browser fallback activation succeeds
+ */
+function amazer_via_ajax_save_store_api_key() {
+    check_ajax_referer( 'amazer_via_nonce', 'nonce' );
+    if ( ! current_user_can( 'manage_options' ) ) {
+        wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+    }
+    if ( 'yes' !== get_option( 'amazer_via_tracking_enabled', 'no' ) ) {
+        wp_send_json_error( array( 'message' => 'Tracking not enabled' ), 400 );
+    }
+    $key = isset( $_POST['store_api_key'] ) ? sanitize_text_field( wp_unslash( $_POST['store_api_key'] ) ) : '';
+    if ( ! empty( $key ) ) {
+        update_option( 'amazer_via_store_api_key', $key, false );
+    }
+    wp_send_json_success( array( 'saved' => ! empty( $key ) ) );
+}
+add_action( 'wp_ajax_amazer_via_save_store_api_key', 'amazer_via_ajax_save_store_api_key' );
 
 /**
  * ----------------------------------------------------------------------------

@@ -370,7 +370,25 @@ export default function MerchantDashboard() {
           const form = new FormData();
           form.append('action', 'amazer_via_flush_batch');
           form.append('nonce', wpSettings.nonce);
-          await fetch(wpSettings.ajaxUrl, { method: 'POST', body: form });
+          const flushRes = await fetch(wpSettings.ajaxUrl, { method: 'POST', body: form });
+          const flushJson = await flushRes.json();
+          const pendingHits = flushJson?.data?.pending_hits;
+          if (Array.isArray(pendingHits) && pendingHits.length > 0 && wpSettings.apiUrl) {
+            const batchRes = await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/track/batch`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                target_store: wpSettings.storeUrl,
+                hits: pendingHits,
+              }),
+            });
+            if (batchRes.ok) {
+              const clrForm = new FormData();
+              clrForm.append('action', 'amazer_via_clear_pending_hits');
+              clrForm.append('nonce', wpSettings.nonce);
+              await fetch(wpSettings.ajaxUrl, { method: 'POST', body: clrForm });
+            }
+          }
         } catch (e) {}
       }
 
@@ -555,8 +573,32 @@ export default function MerchantDashboard() {
       });
       const json = await res.json();
       if (json.success) {
-        if (json.data?.store_api_key) {
-          wpSettings.storeApiKey = json.data.store_api_key;
+        let storeKey = json.data?.store_api_key || '';
+        if (nextState && !storeKey && wpSettings.apiUrl) {
+          try {
+            const actRes = await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/store/activate`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                site_url: wpSettings.storeUrl,
+                site_name: wpSettings.siteName || wpSettings.storeUrl,
+              }),
+            });
+            if (actRes.ok) {
+              const actData = await actRes.json();
+              if (actData?.store_api_key) {
+                storeKey = actData.store_api_key;
+                const saveForm = new FormData();
+                saveForm.append('action', 'amazer_via_save_store_api_key');
+                saveForm.append('nonce', wpSettings.nonce);
+                saveForm.append('store_api_key', storeKey);
+                await fetch(wpSettings.ajaxUrl, { method: 'POST', body: saveForm });
+              }
+            }
+          } catch (actErr) {}
+        }
+        if (storeKey) {
+          wpSettings.storeApiKey = storeKey;
         }
         setTrackingEnabled(nextState);
       }

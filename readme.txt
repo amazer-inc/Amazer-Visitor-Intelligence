@@ -4,7 +4,7 @@ Tags: website visitors intelligence, anonymous website visitors identification, 
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ When enabled by the administrator, visitor IP addresses and page-visit telemetry
 8. Settings page for High Intent Visitors & Conversion Pages, competitor attribution, and opt-in privacy controls.
 
 == Changelog ==
+
+= 1.0.1 =
+* Added browser fallback sync for store activation and queued telemetry batching on hosts where outbound PHP ports are restricted.
+* Added uninstall.php cleanup when deleting the plugin.
 
 = 1.0.0 =
 * Initial release with real-time reverse-IP company reveal, Visitors, High Intent Visitors, Conversion, Lost Conversion, Visitors Overlap, Firmography, and PayPal Premium plans.
