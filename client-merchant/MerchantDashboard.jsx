@@ -525,6 +525,7 @@ export default function MerchantDashboard() {
       page_visits: (c.hits || []).map((h, i) => ({
         id: 'hit_' + (h.id || i),
         visitor_ip: h.visitor_ip,
+        visitor_id: h.visitor_id || null,
         visited_at: h.visited_at,
         date_time: formatHitTime(h.visited_at),
         duration: formatDuration(h.duration_seconds || 60),

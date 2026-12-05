@@ -260,7 +260,7 @@ export default function TrafficTab({
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
 
-  // Group and flatten visitor hits by IP Address
+  // Group and flatten visitor hits by cookie visitor_id (fallback to IP) so IP changes stay linked
   const aggregatedTraffic = useMemo(() => {
     const ipMap = new Map();
 
@@ -268,9 +268,12 @@ export default function TrafficTab({
     companies.forEach((comp) => {
       (comp.page_visits || []).forEach((hit) => {
         const ip = hit.visitor_ip || comp.activation_ip || 'Unknown';
-        if (!ipMap.has(ip)) {
-          ipMap.set(ip, {
+        const groupKey = hit.visitor_id ? `vid_${hit.visitor_id}` : `ip_${ip}`;
+        if (!ipMap.has(groupKey)) {
+          ipMap.set(groupKey, {
             ip,
+            ips: new Set([ip]),
+            visitorId: hit.visitor_id || null,
             isCorporate: true,
             companyName: comp.company_name,
             companyId: comp.id,
@@ -297,7 +300,8 @@ export default function TrafficTab({
             hits: [],
           });
         }
-        const record = ipMap.get(ip);
+        const record = ipMap.get(groupKey);
+        if (ip) record.ips.add(ip);
         record.totalHits += 1;
         const dur = parseInt(hit.duration, 10) || hit.duration_seconds || 60;
         record.totalDuration += dur;
@@ -330,9 +334,12 @@ export default function TrafficTab({
     // 2. Process general/consumer visitors
     generalVisitors.forEach((gen) => {
       const ip = gen.visitor_ip || 'Unknown';
-      if (!ipMap.has(ip)) {
-        ipMap.set(ip, {
+      const groupKey = gen.visitor_id ? `vid_${gen.visitor_id}` : `ip_${ip}`;
+      if (!ipMap.has(groupKey)) {
+        ipMap.set(groupKey, {
           ip,
+          ips: new Set([ip]),
+          visitorId: gen.visitor_id || null,
           isCorporate: false,
           companyName: 'General Consumer / ISP',
           companyId: null,
@@ -359,7 +366,8 @@ export default function TrafficTab({
           hits: [],
         });
       }
-      const record = ipMap.get(ip);
+      const record = ipMap.get(groupKey);
+      if (ip) record.ips.add(ip);
       record.totalHits += 1;
       const dur = gen.duration_seconds || 60;
       record.totalDuration += dur;
@@ -858,12 +866,22 @@ export default function TrafficTab({
                             <span>Upgrade to Reveal</span>
                           </span>
                         ) : (
-                          <span
-                            className="font-mono font-bold text-slate-800 hover:text-blue-600 transition-colors text-xs"
-                            title="Click row to inspect details"
-                          >
-                            {maskIpAddress(row.ip)}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="font-mono font-bold text-slate-800 hover:text-blue-600 transition-colors text-xs"
+                              title="Click row to inspect details"
+                            >
+                              {maskIpAddress(row.ip)}
+                            </span>
+                            {row.ips && row.ips.size > 1 && (
+                              <span
+                                className="px-1.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold"
+                                title={`Same visitor across ${row.ips.size} IPs: ${Array.from(row.ips).map(maskIpAddress).join(', ')}`}
+                              >
+                                +{row.ips.size - 1} IP
+                              </span>
+                            )}
+                          </div>
                         )}
                       </td>
 

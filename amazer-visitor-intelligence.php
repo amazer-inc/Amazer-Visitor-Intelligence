@@ -280,17 +280,37 @@ function amazer_via_enqueue_storefront_tracker() {
         'use strict';
         try {
             var storageKey = '_amazer_via_vid';
-            var visitorId = null;
-            try {
-                visitorId = window.localStorage.getItem(storageKey);
-            } catch (e) {}
+            var cookieName = 'amz_vid';
+            var getCookie = function(name) {
+                try {
+                    var parts = ('; ' + document.cookie).split('; ' + name + '=');
+                    if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+                } catch (e) {}
+                return null;
+            };
+            var setCookie = function(name, val, maxAgeSec) {
+                try {
+                    var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+                    document.cookie = name + '=' + encodeURIComponent(val) + '; Max-Age=' + maxAgeSec + '; Path=/; SameSite=Lax' + secure;
+                } catch (e) {}
+            };
+
+            var visitorId = getCookie(cookieName);
+            if (!visitorId) {
+                try {
+                    visitorId = window.localStorage.getItem(storageKey);
+                } catch (e) {}
+            }
 
             if (!visitorId) {
                 visitorId = 'v_' + Math.random().toString(36).substring(2, 12) + '_' + Date.now();
-                try {
-                    window.localStorage.setItem(storageKey, visitorId);
-                } catch (e) {}
             }
+
+            // Persist in both first-party cookie (365 days) and localStorage so IP changes stay linked
+            setCookie(cookieName, visitorId, 31536000);
+            try {
+                window.localStorage.setItem(storageKey, visitorId);
+            } catch (e) {}
 
             var ua = navigator.userAgent || '';
             var browser = 'Chrome';

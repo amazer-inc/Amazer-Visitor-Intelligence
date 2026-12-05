@@ -860,6 +860,17 @@ app.post('/api/v1/track', async (req, res) => {
         }
       }
 
+      // If IP didn't match a company (e.g. visitor switched to home/mobile IP), link via cookie visitor_id
+      if (!matchedStoreId && visitor_id) {
+        const [cookieMatch] = await pool.query(
+          'SELECT matched_store_id FROM svt_visitor_hits WHERE visitor_id = ? AND matched_store_id IS NOT NULL ORDER BY visited_at DESC LIMIT 1',
+          [visitor_id]
+        );
+        if (cookieMatch.length > 0 && cookieMatch[0].matched_store_id) {
+          matchedStoreId = cookieMatch[0].matched_store_id;
+        }
+      }
+
       await pool.query(
         `INSERT INTO svt_visitor_hits (target_store, visitor_ip, visitor_id, matched_store_id, page_url, referrer, screen_res, browser, duration_seconds)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 60)`,
@@ -1403,7 +1414,7 @@ app.get('/api/v1/analytics/visitor-detail', rateLimitMiddleware, async (req, res
       const [compRes] = await pool.query(companiesQuery, [cleanTarget]);
       for (const comp of compRes) {
         const [compHits] = await pool.query(
-          `SELECT id, visitor_ip, page_url, referrer, browser, screen_res, duration_seconds, visited_at
+          `SELECT id, visitor_ip, visitor_id, page_url, referrer, browser, screen_res, duration_seconds, visited_at
            FROM svt_visitor_hits
            WHERE matched_store_id = ? AND target_store = ?
            ORDER BY visited_at DESC
@@ -1419,7 +1430,7 @@ app.get('/api/v1/analytics/visitor-detail', rateLimitMiddleware, async (req, res
 
       // Also query General Consumer / Residential visitor hits from MySQL
       const [generalHits] = await pool.query(
-        `SELECT id, visitor_ip, page_url, referrer, screen_res, browser, duration_seconds, visited_at
+        `SELECT id, visitor_ip, visitor_id, page_url, referrer, screen_res, browser, duration_seconds, visited_at
          FROM svt_visitor_hits
          WHERE target_store = ? AND (matched_store_id IS NULL OR matched_store_id = 0)
          ORDER BY visited_at DESC

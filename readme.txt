@@ -62,6 +62,9 @@ No. Visitor telemetry uses non-blocking background requests (`navigator.sendBeac
 = How does Cross-Store Visitors Overlap & Lost Conversion matching work? =
 When enabled by the administrator, visitor IP addresses and page-visit telemetry are sent to the Amazer Cloud API for corporate reverse-IP identification and cross-store market intent matching.
 
+= Does this plugin use cookies? =
+Only after the administrator enables tracking. When enabled, a single first-party cookie (`amz_vid`, 365-day expiry, `SameSite=Lax`) is stored in the visitor's browser to recognize the same returning visitor even if their IP address changes.
+
 == Screenshots ==
 
 1. Dashboard overview with real-time visitor metrics, country, traffic source, and device breakdowns.

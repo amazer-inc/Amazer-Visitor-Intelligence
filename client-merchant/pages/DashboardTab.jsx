@@ -170,7 +170,7 @@ export default function DashboardTab({
     return generalVisitors.filter((g) => isHitInRange(g, dateFilter, customStartDate, customEndDate));
   }, [generalVisitors, dateFilter, customStartDate, customEndDate]);
 
-  // Aggregate hits by unique IP address to accurately distinguish New vs Returning visitors
+  // Aggregate hits by cookie visitor_id (fallback to IP) so IP changes still count as Returning
   const ipStats = useMemo(() => {
     const map = new Map();
 
@@ -178,8 +178,9 @@ export default function DashboardTab({
     filteredCompanies.forEach((c) => {
       (c.page_visits || []).forEach((hit) => {
         const ip = hit.visitor_ip || c.activation_ip || 'Unknown';
-        if (!map.has(ip)) {
-          map.set(ip, {
+        const groupKey = hit.visitor_id ? `vid_${hit.visitor_id}` : `ip_${ip}`;
+        if (!map.has(groupKey)) {
+          map.set(groupKey, {
             ip,
             isCorporate: true,
             companyName: c.company_name,
@@ -195,7 +196,7 @@ export default function DashboardTab({
             hits: [],
           });
         }
-        const rec = map.get(ip);
+        const rec = map.get(groupKey);
         rec.totalHits += 1;
         rec.dwellSeconds += parseInt(hit.duration, 10) || 60;
         if (hit.page_url) rec.pagesVisited.add(hit.page_url);
@@ -206,8 +207,9 @@ export default function DashboardTab({
     // 2. General consumer hits from filtered general visitors
     filteredGeneralVisitors.forEach((gen) => {
       const ip = gen.visitor_ip || 'Unknown';
-      if (!map.has(ip)) {
-        map.set(ip, {
+      const groupKey = gen.visitor_id ? `vid_${gen.visitor_id}` : `ip_${ip}`;
+      if (!map.has(groupKey)) {
+        map.set(groupKey, {
           ip,
           isCorporate: false,
           companyName: null,
@@ -223,7 +225,7 @@ export default function DashboardTab({
           hits: [],
         });
       }
-      const rec = map.get(ip);
+      const rec = map.get(groupKey);
       rec.totalHits += 1;
       rec.dwellSeconds += gen.duration_seconds || 60;
       if (gen.page_url) rec.pagesVisited.add(gen.page_url);
