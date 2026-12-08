@@ -49,6 +49,9 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
   const [error, setError] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [sortBy, setSortBy] = useState('recent'); // 'recent' | 'hits' | 'duration'
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, limit: 15, total: 0, total_pages: 1 });
   const [leadPlanMeta, setLeadPlanMeta] = useState({});
@@ -82,12 +85,26 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
         page: String(page),
         limit: '15',
         search: debouncedSearch,
+        fromDate,
+        toDate,
+        sortBy,
       });
       const res = await fetch(
         `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/leads?${params.toString()}`,
         { headers }
       );
-      const data = await res.json();
+      if (res.status === 404) {
+        setLeads([]);
+        return;
+      }
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch (parseErr) {
+        setLeads([]);
+        return;
+      }
       if (!res.ok) throw new Error(data.error || 'Failed to load leads');
       setLeads(Array.isArray(data.leads) ? data.leads : []);
       if (data.pagination) setPagination(data.pagination);
@@ -97,7 +114,7 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
     } finally {
       setLoading(false);
     }
-  }, [wpSettings?.apiUrl, wpSettings?.storeUrl, wpSettings?.storeApiKey, page, debouncedSearch]);
+  }, [wpSettings?.apiUrl, wpSettings?.storeUrl, wpSettings?.storeApiKey, page, debouncedSearch, fromDate, toDate, sortBy]);
 
   useEffect(() => {
     fetchLeads();
@@ -149,7 +166,7 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
   return (
     <div className="space-y-5 w-full max-w-full overflow-hidden">
       {/* Header Banner */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs flex items-center justify-between gap-4">
         <div className="flex items-start gap-3">
           <span className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl shrink-0">
             <Users className="w-5 h-5" />
@@ -160,17 +177,6 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
               Aggregated visit history and contact details for legitimately identified visitors on your website.
             </p>
           </div>
-        </div>
-
-        <div className="relative w-full md:w-72">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search IP, email, phone, address..."
-            className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
-          />
         </div>
       </div>
 
@@ -200,10 +206,71 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
 
       {/* Lead Table */}
       <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+        {/* Search Bar + Date & Sort Filters Row */}
+        <div className="px-4 py-3 border-b border-slate-200 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs">
+          <div className="relative w-full lg:w-72">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Search IP, email, phone, address..."
+              className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 shrink-0">
+            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span className="text-slate-500 font-medium">From:</span>
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => { setFromDate(e.target.value); setPage(1); }}
+              className="bg-transparent border-none text-xs text-slate-800 focus:outline-none p-0 cursor-pointer"
+              aria-label="Filter from date"
+            />
+            <span className="text-slate-400 font-medium ml-1">To:</span>
+            <input
+              type="date"
+              value={toDate}
+              onChange={(e) => { setToDate(e.target.value); setPage(1); }}
+              className="bg-transparent border-none text-xs text-slate-800 focus:outline-none p-0 cursor-pointer"
+              aria-label="Filter to date"
+            />
+            {(fromDate || toDate) && (
+              <button
+                type="button"
+                onClick={() => { setFromDate(''); setToDate(''); setPage(1); }}
+                className="ml-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                title="Clear date filter"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-700 shrink-0 min-w-[200px]">
+            <span className="text-slate-500 font-medium shrink-0">Filter:</span>
+            <select
+              value={sortBy}
+              onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+              className="bg-transparent border-none text-xs font-semibold text-slate-800 focus:outline-none cursor-pointer w-full min-w-[130px] pr-6"
+              aria-label="Sort leads"
+            >
+              <option value="recent">Recent View</option>
+              <option value="hits">High Hits</option>
+              <option value="duration">Duration</option>
+            </select>
+          </div>
+          </div>
+        </div>
+
         <div className="overflow-x-auto overflow-y-auto max-h-[62vh]">
           <table className="w-full text-left border-collapse text-xs">
             <thead className="sticky top-0 z-10 bg-slate-50 shadow-[0_1px_0_0_#e2e8f0]">
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                <th className="py-3 px-4 bg-slate-50 whitespace-nowrap">S.No</th>
                 <th className="py-3 px-4 bg-slate-50 whitespace-nowrap">Visitors</th>
                 <th className="py-3 px-4 bg-slate-50 whitespace-nowrap">Total Visits</th>
                 <th className="py-3 px-4 bg-slate-50 whitespace-nowrap">Overall Duration</th>
@@ -217,19 +284,22 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-slate-400">
+                  <td colSpan={9} className="text-center py-12 text-slate-400">
                     Loading identified leads...
                   </td>
                 </tr>
               ) : leads.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-slate-400">
+                  <td colSpan={9} className="text-center py-12 text-slate-400">
                     No eligible identified visitors recorded yet for this website.
                   </td>
                 </tr>
               ) : (
-                leads.map((lead) => (
+                leads.map((lead, idx) => (
                   <tr key={`${lead.matched_store_id}_${lead.visitor_key}`} className="hover:bg-slate-50/80 transition">
+                    <td className="py-3 px-4 font-mono text-slate-500 whitespace-nowrap">
+                      {((pagination.page || 1) - 1) * (pagination.limit || 15) + idx + 1}
+                    </td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <div className="font-mono font-bold text-slate-900">{lead.masked_ip}</div>
                       <div className="text-[11px] text-slate-500 truncate max-w-[160px]" title={lead.company_name}>

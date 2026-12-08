@@ -1762,6 +1762,9 @@ app.get('/api/v1/analytics/leads', rateLimitMiddleware, async (req, res) => {
     }
     const isPremium = isStorePremium(access.store);
     const search = String(req.query.search || '').trim().toLowerCase();
+    const fromDate = String(req.query.fromDate || '').trim();
+    const toDate = String(req.query.toDate || '').trim();
+    const sortBy = String(req.query.sortBy || 'recent').trim().toLowerCase();
     const page = Math.max(1, parseInt(req.query.page, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 15));
 
@@ -1857,9 +1860,29 @@ app.get('/api/v1/analytics/leads', rateLimitMiddleware, async (req, res) => {
         last_visit_at: r.last_visit_at,
       }))
       .filter((item) => {
+        if (fromDate) {
+          const fromTs = new Date(fromDate + 'T00:00:00').getTime();
+          const lastTs = new Date(item.last_visit_at).getTime();
+          if (!isNaN(fromTs) && !isNaN(lastTs) && lastTs < fromTs) return false;
+        }
+        if (toDate) {
+          const toTs = new Date(toDate + 'T23:59:59.999').getTime();
+          const lastTs = new Date(item.last_visit_at).getTime();
+          if (!isNaN(toTs) && !isNaN(lastTs) && lastTs > toTs) return false;
+        }
         if (!search) return true;
         const hay = `${item.masked_ip} ${item.company_name} ${item.email || ''} ${item.contact_number || ''} ${item.address || ''}`.toLowerCase();
         return hay.includes(search);
+      })
+      .sort((a, b) => {
+        if (sortBy === 'hits') {
+          if (b.total_visits !== a.total_visits) return b.total_visits - a.total_visits;
+        } else if (sortBy === 'duration') {
+          if (b.overall_duration_seconds !== a.overall_duration_seconds) {
+            return b.overall_duration_seconds - a.overall_duration_seconds;
+          }
+        }
+        return new Date(b.last_visit_at).getTime() - new Date(a.last_visit_at).getTime();
       });
 
     const total = mapped.length;
