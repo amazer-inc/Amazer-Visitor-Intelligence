@@ -109,6 +109,9 @@ async function createTables() {
     "ALTER TABLE svt_stores ADD COLUMN paypal_plan_id VARCHAR(128) NULL",
     "ALTER TABLE svt_stores ADD COLUMN plan_started_at DATETIME NULL",
     "ALTER TABLE svt_stores ADD COLUMN plan_expires_at DATETIME NULL",
+    "ALTER TABLE svt_stores ADD COLUMN tracking_id VARCHAR(64) NULL",
+    "ALTER TABLE svt_stores ADD COLUMN settings_json LONGTEXT NULL",
+    "ALTER TABLE svt_stores ADD COLUMN owner_user_id INT NULL",
   ];
   for (const sql of storeMigrations) {
     try {
@@ -131,12 +134,32 @@ async function createTables() {
       screen_res VARCHAR(32) DEFAULT '1920x1080',
       browser VARCHAR(64) DEFAULT 'Chrome',
       duration_seconds INT DEFAULT 60,
+      visit_start_at DATETIME NULL,
+      visit_end_at DATETIME NULL,
+      active_duration_seconds INT NULL,
+      tracking_status VARCHAR(32) DEFAULT 'estimated',
+      event_uid VARCHAR(128) NULL,
       visited_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_target_store (target_store),
       INDEX idx_matched_store (matched_store_id),
-      INDEX idx_visitor_ip (visitor_ip)
+      INDEX idx_visitor_ip (visitor_ip),
+      UNIQUE KEY uniq_event_uid (event_uid)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
+
+  const hitMigrations = [
+    "ALTER TABLE svt_visitor_hits ADD COLUMN visit_start_at DATETIME NULL",
+    "ALTER TABLE svt_visitor_hits ADD COLUMN visit_end_at DATETIME NULL",
+    "ALTER TABLE svt_visitor_hits ADD COLUMN active_duration_seconds INT NULL",
+    "ALTER TABLE svt_visitor_hits ADD COLUMN tracking_status VARCHAR(32) DEFAULT 'estimated'",
+    "ALTER TABLE svt_visitor_hits ADD COLUMN event_uid VARCHAR(128) NULL",
+    "ALTER TABLE svt_visitor_hits ADD UNIQUE KEY uniq_event_uid (event_uid)",
+  ];
+  for (const sql of hitMigrations) {
+    try {
+      await pool.query(sql);
+    } catch (e) {}
+  }
 
   // 3. IP Geolocation & ASN Enrichment Cache Table
   await pool.query(`
@@ -152,6 +175,49 @@ async function createTables() {
       city VARCHAR(64) NULL,
       source VARCHAR(64) NULL,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  // 4. Users, User-Stores & Merchant Configured Competitor URLs
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS svt_users (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      name VARCHAR(128) NOT NULL,
+      email VARCHAR(191) NOT NULL UNIQUE,
+      password_hash VARCHAR(255) NOT NULL,
+      store_id INT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_user_email (email),
+      INDEX idx_user_store (store_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS svt_user_stores (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      store_id INT NOT NULL,
+      role VARCHAR(32) DEFAULT 'owner',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_user_store (user_id, store_id),
+      INDEX idx_us_user (user_id),
+      INDEX idx_us_store (store_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS svt_merchant_competitors (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      store_id INT NOT NULL,
+      competitor_url VARCHAR(500) NOT NULL,
+      competitor_domain VARCHAR(255) NOT NULL,
+      status VARCHAR(32) DEFAULT 'active',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_store_competitor (store_id, competitor_domain),
+      INDEX idx_mc_store (store_id),
+      INDEX idx_mc_domain (competitor_domain)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
   `);
 

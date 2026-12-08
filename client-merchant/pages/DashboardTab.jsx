@@ -641,7 +641,7 @@ export default function DashboardTab({
           {/* Card 7: Firmography – Identified Companies */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs hover:shadow-xs transition-shadow min-w-0 flex flex-col justify-between">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Firmography</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">Identified</span>
               <span className="p-2 rounded-xl bg-teal-50 text-teal-600 shrink-0">
                 <Building2 className="w-4 h-4" />
               </span>

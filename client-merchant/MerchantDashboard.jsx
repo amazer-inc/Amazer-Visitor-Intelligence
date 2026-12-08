@@ -21,6 +21,7 @@ import PayPalUpgradeModal from './components/PayPalUpgradeModal';
 import DashboardTab from './pages/DashboardTab';
 import TrafficTab from './pages/TrafficTab';
 import FirmographicTab from './pages/FirmographicTab';
+import LeadTab from './pages/LeadTab';
 import DemographicTab from './pages/DemographicTab';
 import HighIntentTab from './pages/HighIntentTab';
 import ConversionTab from './pages/ConversionTab';
@@ -248,6 +249,7 @@ export default function MerchantDashboard() {
       const page = params.get('page') || '';
       if (page.includes('traffic')) return 'traffic';
       if (page.includes('firmographic')) return 'firmographic';
+      if (page.includes('lead')) return 'lead';
       if (page.includes('high_intent') || page.includes('opportunity')) return 'high_intent';
       if (page.includes('conversion')) return 'conversion';
       if (page.includes('footprint')) return 'footprint';
@@ -643,7 +645,7 @@ export default function MerchantDashboard() {
     await fetch(wpSettings.ajaxUrl, { method: 'POST', body: formData });
   };
 
-  // Handler: Save Slipped Settings
+  // Handler: Save Slipped Settings (WordPress options + Central Backend sync)
   const handleSaveSlippedSettings = async (enabled, window, compUrls) => {
     setSlippedEnabled(enabled);
     setSlippedWindow(window);
@@ -655,6 +657,25 @@ export default function MerchantDashboard() {
     formData.append('slipped_window', window);
     if (compUrls !== undefined) formData.append('competitor_urls', compUrls);
     await fetch(wpSettings.ajaxUrl, { method: 'POST', body: formData });
+
+    if (wpSettings.apiUrl && wpSettings.storeUrl && compUrls !== undefined) {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (wpSettings.storeApiKey) headers['x-store-key'] = wpSettings.storeApiKey;
+        await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/store/settings`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            siteUrl: wpSettings.storeUrl,
+            settings: {
+              slippedEnabled: enabled ? 'yes' : 'no',
+              slippedWindow: window,
+              competitorUrls: compUrls,
+            },
+          }),
+        });
+      } catch (e) {}
+    }
   };
 
   // Handler: Save API Endpoint
@@ -822,6 +843,14 @@ export default function MerchantDashboard() {
           />
         )}
 
+        {activeTab === 'lead' && (
+          <LeadTab
+            wpSettings={wpSettings}
+            planMeta={planMeta}
+            onOpenUpgrade={() => setShowUpgradeModal(true)}
+          />
+        )}
+
         {(activeTab === 'high_intent' || activeTab === 'opportunity') && (
           <HighIntentTab
             companies={companies}
@@ -829,6 +858,9 @@ export default function MerchantDashboard() {
             allHits={allHits}
             highIntentUrls={highIntentUrls}
             opportunityDuration={opportunityDuration}
+            competitorUrls={competitorUrls}
+            wpSettings={wpSettings}
+            trackingEnabled={trackingEnabled}
             onNavigateTab={(tab) => handleTabSwitch(tab)}
             onSelectCompany={(id) => setSelectedCompanyId(id)}
             onSaveHighIntentUrls={(urls) => setHighIntentUrls(urls)}

@@ -132,7 +132,7 @@ export default function SettingsTab({
                       ? ` • PayPal ID: ${billingInfo.paypal_subscription_id}`
                       : ''
                   }`
-                : 'Free limits: Up to 10 firmographic data, 10 visitors overlap data & 5 lost conversion data.'}
+                : 'Free limits: up to 10 identified data, 10 visitors overlap data & 5 lost conversion data.'}
             </p>
           </div>
         </div>
@@ -318,9 +318,14 @@ export default function SettingsTab({
                   </p>
                 </div>
               </div>
-              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                {slpEnabled ? 'Active' : 'Disabled'}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                  {isPremium ? 'Unlimited Competitors' : 'Free: Max 1 monitored'}
+                </span>
+                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+                  {slpEnabled ? 'Active' : 'Disabled'}
+                </span>
+              </div>
             </div>
 
             <form id="amazer-slipped-form" onSubmit={handleSaveSlp} className="space-y-4">
@@ -374,6 +379,11 @@ export default function SettingsTab({
                   placeholder="competitor-a.com, competitor-b.com"
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800 font-mono focus:outline-none focus:border-indigo-500 focus:bg-white"
                 />
+                {!isPremium && compUrls.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean).length > 1 && (
+                  <p className="mt-1.5 text-[11px] text-amber-700 font-medium">
+                    All entered URLs are saved; Free Plan monitors 1 competitor domain at a time. Upgrade to Premium to monitor all.
+                  </p>
+                )}
                 <span className="text-[11px] text-slate-400 mt-1 block">
                   Comma-separated domains tracked in Visitors Overlap & Lost Conversion screens.
                 </span>

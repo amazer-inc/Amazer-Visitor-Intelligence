@@ -1,10 +1,10 @@
 === Amazer Visitor Intelligence ===
 Contributors: amazerinc, amazerplugins
-Tags: website visitors intelligence, anonymous website visitors identification, anonymous website visitors tracking, audience overlap tracker, lost conversion tracker, lost sales tracker
+Tags: anonymous, website, visitors, tracking, sales tracker
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ Turn anonymous website visitors into warm B2B leads. Reveal visiting companies, 
 * **High Intent Visitors & Conversion Tracking**: Highlight visitors spending time on commercial intent pages (such as `/pricing` or product pages) and track goal conversion paths.
 * **Lost Conversion & Visitors Overlap**: Surface cross-store competitor shopping and lost conversion signals across participating stores.
 * **Explicit Opt-In Consent**: Storefront telemetry is disabled by default upon activation and only runs after explicit administrator opt-in.
-* **Normal & Premium Plans**: Includes a free Normal tier (Unlimited Visitors, up to 10 Firmographic records, up to 10 Visitors Overlap records, and up to 5 Lost Conversion records) with optional Premium upgrades via PayPal for unlimited access.
+* **Normal & Premium Plans**: Includes a free Normal tier (Unlimited Visitors, up to 10 Identified records, up to 10 Visitors Overlap records, and up to 5 Lost Conversion records) with optional Premium upgrades via PayPal for unlimited access.
 
 ### 3rd Party Service Disclosure
 This plugin connects to the following external services (only after explicit administrator action):
@@ -73,14 +73,18 @@ Only after the administrator enables tracking. When enabled, a single first-part
 4. Conversion tracking dashboard with conversion events over time and acquisition channels.
 5. Lost Conversion activity log showing cross-store competitor conversion signals.
 6. Visitors Overlap screen revealing cross-store competitor shopping and market intent signals.
-7. Firmography detail view displaying full corporate metadata and page visit history.
+7. Identified detail view displaying full corporate metadata and page visit history.
 8. Settings page for High Intent Visitors & Conversion Pages, competitor attribution, and opt-in privacy controls.
 
 == Changelog ==
+
+= 1.0.2 =
+* Added Competitor Page Activity section on the High Intent Visitors page for authorized cross-network observations, with active engagement duration and duplicate-event protection.
+* Synced configured competitor domains to the central backend for Staff Portal visibility and clarified Free vs Premium competitor domain limits.
 
 = 1.0.1 =
 * Added browser fallback sync for store activation and queued telemetry batching on hosts where outbound PHP ports are restricted.
 * Added uninstall.php cleanup when deleting the plugin.
 
 = 1.0.0 =
-* Initial release with real-time reverse-IP company reveal, Visitors, High Intent Visitors, Conversion, Lost Conversion, Visitors Overlap, Firmography, and PayPal Premium plans.
+* Initial release with real-time reverse-IP company reveal, Visitors, High Intent Visitors, Conversion, Lost Conversion, Visitors Overlap, Identified, and PayPal Premium plans.

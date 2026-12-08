@@ -3,7 +3,7 @@
  * Plugin Name: Amazer Visitor Intelligence
  * Plugin URI: https://amazerinc.com/amazer-analytics.html
  * Description: Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal visiting company names, corporate IPs, and pages without forms.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Amazer
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AMAZER_VIA_VERSION', '1.0.1' );
+define( 'AMAZER_VIA_VERSION', '1.0.2' );
 define( 'AMAZER_VIA_PLUGIN_FILE', __FILE__ );
 define( 'AMAZER_VIA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AMAZER_VIA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -116,16 +116,25 @@ function amazer_via_handle_local_log( WP_REST_Request $request ) {
         $visitor_ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
     }
 
+    $allowed_statuses = array( 'measured', 'estimated', 'unavailable' );
+    $raw_status = sanitize_text_field( $params['tracking_status'] ?? 'estimated' );
+    $tracking_status = in_array( $raw_status, $allowed_statuses, true ) ? $raw_status : 'estimated';
+
     $hit = array(
-        'visitor_ip'       => $visitor_ip,
-        'visitor_id'       => sanitize_text_field( $params['visitor_id'] ?? '' ),
-        'page_url'         => esc_url_raw( $params['page_url'] ?? '/' ),
-        'page_title'       => sanitize_text_field( $params['page_title'] ?? '' ),
-        'referrer'         => sanitize_text_field( $params['referrer'] ?? 'Direct Navigation' ),
-        'screen_res'       => sanitize_text_field( $params['screen_res'] ?? '1920x1080' ),
-        'browser'          => sanitize_text_field( $params['browser'] ?? 'Chrome' ),
-        'duration_seconds' => intval( $params['duration_seconds'] ?? 60 ),
-        'visited_at'       => gmdate( 'c' ),
+        'visitor_ip'              => $visitor_ip,
+        'visitor_id'              => sanitize_text_field( $params['visitor_id'] ?? '' ),
+        'page_url'                => esc_url_raw( $params['page_url'] ?? '/' ),
+        'page_title'              => sanitize_text_field( $params['page_title'] ?? '' ),
+        'referrer'                => sanitize_text_field( $params['referrer'] ?? 'Direct Navigation' ),
+        'screen_res'              => sanitize_text_field( $params['screen_res'] ?? '1920x1080' ),
+        'browser'                 => sanitize_text_field( $params['browser'] ?? 'Chrome' ),
+        'duration_seconds'        => max( 1, intval( $params['duration_seconds'] ?? 60 ) ),
+        'active_duration_seconds' => isset( $params['active_duration_seconds'] ) ? max( 0, intval( $params['active_duration_seconds'] ) ) : null,
+        'visit_start_at'          => ! empty( $params['visit_start_at'] ) ? sanitize_text_field( $params['visit_start_at'] ) : null,
+        'visit_end_at'            => ! empty( $params['visit_end_at'] ) ? sanitize_text_field( $params['visit_end_at'] ) : null,
+        'tracking_status'         => $tracking_status,
+        'event_uid'               => ! empty( $params['event_uid'] ) ? sanitize_text_field( $params['event_uid'] ) : null,
+        'visited_at'              => gmdate( 'c' ),
     );
 
     // Buffer to WordPress options with autoload disabled (no direct file operations)
@@ -319,7 +328,38 @@ function amazer_via_enqueue_storefront_tracker() {
             else if (ua.indexOf('Edg') > -1) browser = 'Edge';
 
             var startTime = Date.now();
+            var visitStartIso = new Date(startTime).toISOString();
+            var eventUid = 'wp_' + visitorId + '_' + startTime + '_' + Math.random().toString(36).slice(2, 7);
+            var activeAccumMs = 0;
+            var activeResumeAt = document.visibilityState === 'visible' ? startTime : null;
+            var lastInteractionAt = startTime;
+            var IDLE_TIMEOUT_MS = 30000;
+            var dwellSent = false;
+
+            var markInteraction = function() {
+                var now = Date.now();
+                if (document.visibilityState === 'visible') {
+                    if (activeResumeAt !== null && (now - lastInteractionAt <= IDLE_TIMEOUT_MS)) {
+                        activeAccumMs += Math.max(0, Math.min(now - activeResumeAt, IDLE_TIMEOUT_MS));
+                    }
+                    activeResumeAt = now;
+                }
+                lastInteractionAt = now;
+            };
+            ['mousemove', 'keydown', 'scroll', 'click', 'touchstart'].forEach(function(evt) {
+                window.addEventListener(evt, markInteraction, { passive: true });
+            });
+
+            var snapshotActiveSec = function(now) {
+                var totalMs = activeAccumMs;
+                if (document.visibilityState === 'visible' && activeResumeAt !== null && (now - lastInteractionAt <= IDLE_TIMEOUT_MS)) {
+                    totalMs += Math.max(0, Math.min(now - activeResumeAt, IDLE_TIMEOUT_MS));
+                }
+                return Math.max(1, Math.round(totalMs / 1000));
+            };
+
             var payload = {
+                event_uid: eventUid,
                 visitor_id: visitorId,
                 store_url: " . wp_json_encode( $store_url ) . ",
                 page_title: document.title || '',
@@ -327,56 +367,77 @@ function amazer_via_enqueue_storefront_tracker() {
                 referrer: document.referrer || 'Direct Navigation',
                 screen_res: (window.screen ? window.screen.width + 'x' + window.screen.height : 'unknown'),
                 browser: browser,
-                duration_seconds: 60,
-                timestamp: new Date().toISOString()
+                duration_seconds: 1,
+                active_duration_seconds: 1,
+                visit_start_at: visitStartIso,
+                visit_end_at: null,
+                tracking_status: 'measured',
+                timestamp: visitStartIso
             };
 
             var localUrl = " . wp_json_encode( $local_endpoint ) . ";
             var remoteUrl = " . wp_json_encode( $remote_endpoint ) . ";
-            var dataStr = JSON.stringify(payload);
-            var sent = false;
-
-            if (typeof navigator.sendBeacon === 'function') {
-                try {
-                    var blob = new Blob([dataStr], { type: 'application/json' });
-                    sent = navigator.sendBeacon(localUrl, blob);
-                } catch (err) {
-                    sent = false;
-                }
-            }
-
-            if (!sent && typeof fetch === 'function') {
-                fetch(localUrl, {
-                    method: 'POST',
-                    keepalive: true,
-                    headers: { 'Content-Type': 'application/json' },
-                    body: dataStr
-                }).catch(function() {
-                    if (typeof navigator.sendBeacon === 'function') {
-                        navigator.sendBeacon(remoteUrl, new Blob([dataStr], { type: 'application/json' }));
-                    }
-                });
-            }
-
-            var sendDwellBeacon = function() {
-                var elapsed = Math.max(1, Math.round((Date.now() - startTime) / 1000));
-                if (elapsed <= 1) return;
-                var dwellPayload = JSON.stringify({
-                    visitor_id: visitorId,
-                    store_url: " . wp_json_encode( $store_url ) . ",
-                    page_url: window.location.pathname || '/',
-                    duration_seconds: elapsed,
-                    timestamp: new Date().toISOString()
-                });
+            var sendPayload = function(bodyObj) {
+                var str = JSON.stringify(bodyObj);
+                var sent = false;
                 if (typeof navigator.sendBeacon === 'function') {
                     try {
-                        navigator.sendBeacon(localUrl, new Blob([dwellPayload], { type: 'application/json' }));
-                    } catch (e) {}
+                        sent = navigator.sendBeacon(localUrl, new Blob([str], { type: 'application/json' }));
+                    } catch (err) {
+                        sent = false;
+                    }
+                }
+                if (!sent && typeof fetch === 'function') {
+                    fetch(localUrl, {
+                        method: 'POST',
+                        keepalive: true,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: str
+                    }).catch(function() {
+                        if (typeof navigator.sendBeacon === 'function') {
+                            navigator.sendBeacon(remoteUrl, new Blob([str], { type: 'application/json' }));
+                        }
+                    });
                 }
             };
+
+            var sendDwellBeacon = function() {
+                if (dwellSent) return;
+                dwellSent = true;
+                var now = Date.now();
+                var activeSec = snapshotActiveSec(now);
+                var endIso = new Date(now).toISOString();
+                sendPayload({
+                    event_uid: eventUid,
+                    visitor_id: visitorId,
+                    store_url: " . wp_json_encode( $store_url ) . ",
+                    page_title: document.title || '',
+                    page_url: window.location.pathname || '/',
+                    referrer: document.referrer || 'Direct Navigation',
+                    screen_res: (window.screen ? window.screen.width + 'x' + window.screen.height : 'unknown'),
+                    browser: browser,
+                    duration_seconds: activeSec,
+                    active_duration_seconds: activeSec,
+                    visit_start_at: visitStartIso,
+                    visit_end_at: endIso,
+                    tracking_status: 'measured',
+                    timestamp: endIso
+                });
+            };
             window.addEventListener('visibilitychange', function() {
-                if (document.visibilityState === 'hidden') sendDwellBeacon();
+                var now = Date.now();
+                if (document.visibilityState === 'hidden') {
+                    if (activeResumeAt !== null && (now - lastInteractionAt <= IDLE_TIMEOUT_MS)) {
+                        activeAccumMs += Math.max(0, Math.min(now - activeResumeAt, IDLE_TIMEOUT_MS));
+                    }
+                    activeResumeAt = null;
+                    sendDwellBeacon();
+                } else {
+                    activeResumeAt = now;
+                    lastInteractionAt = now;
+                }
             });
+            window.addEventListener('pagehide', sendDwellBeacon);
             window.addEventListener('beforeunload', sendDwellBeacon);
         } catch (ex) {}
     })();";
@@ -409,7 +470,8 @@ function amazer_via_register_admin_dashboard_menu() {
         'conversion'   => __( 'Conversion', 'amazer-visitor-intelligence' ),
         'slipped'      => __( 'Lost Conversion', 'amazer-visitor-intelligence' ),
         'footprint'    => __( 'Visitors Overlap', 'amazer-visitor-intelligence' ),
-        'firmographic' => __( 'Firmography', 'amazer-visitor-intelligence' ),
+        'firmographic' => __( 'Identified', 'amazer-visitor-intelligence' ),
+        'lead'         => __( 'Lead', 'amazer-visitor-intelligence' ),
         'settings'     => __( 'Settings', 'amazer-visitor-intelligence' ),
     );
 
@@ -477,6 +539,8 @@ function amazer_via_enqueue_admin_assets( $hook_suffix ) {
         $initial_tab = 'traffic';
     } elseif ( strpos( (string) $hook_suffix, 'firmographic' ) !== false ) {
         $initial_tab = 'firmographic';
+    } elseif ( strpos( (string) $hook_suffix, 'lead' ) !== false ) {
+        $initial_tab = 'lead';
     } elseif ( strpos( (string) $hook_suffix, 'high_intent' ) !== false || strpos( (string) $hook_suffix, 'opportunity' ) !== false ) {
         $initial_tab = 'high_intent';
     } elseif ( strpos( (string) $hook_suffix, 'conversion' ) !== false ) {
@@ -677,6 +741,28 @@ function amazer_via_ajax_save_slipped_settings() {
     update_option( 'amazer_via_slipped_enabled', $enabled );
     update_option( 'amazer_via_slipped_window', $window );
     update_option( 'amazer_via_competitor_urls', $competitor_urls );
+
+    // Sync competitor URLs to Central Backend so Staff Portal and High Intent Competitor Activity stay in sync
+    $store_key = get_option( 'amazer_via_store_api_key', '' );
+    $settings_endpoint = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/store/settings';
+    $headers = array( 'Content-Type' => 'application/json' );
+    if ( ! empty( $store_key ) ) {
+        $headers['x-store-key'] = $store_key;
+    }
+    wp_remote_post( $settings_endpoint, array(
+        'method'      => 'POST',
+        'timeout'     => 10,
+        'redirection' => 2,
+        'headers'     => $headers,
+        'body'        => wp_json_encode( array(
+            'siteUrl'  => esc_url_raw( get_site_url() ),
+            'settings' => array(
+                'slippedEnabled' => $enabled,
+                'slippedWindow'  => $window,
+                'competitorUrls' => $competitor_urls,
+            ),
+        ) ),
+    ) );
 
     wp_send_json_success( array(
         'message'         => __( 'Slipped tracking preferences updated successfully.', 'amazer-visitor-intelligence' ),

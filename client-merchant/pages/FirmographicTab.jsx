@@ -369,7 +369,7 @@ export default function FirmographicTab({
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <Building2 className="w-5 h-5 text-blue-600" />
-              Corporate Firmographic Intelligence
+              Identified Visitors Intelligence
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Identified B2B corporate organizations, reverse-IP registries, total hits, and pages visited.

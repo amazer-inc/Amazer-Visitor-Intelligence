@@ -44,6 +44,14 @@
           <span id="nav-stores-count" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
         </button>
 
+        <button type="button" onclick="switchTab('competitors')" data-tab="competitors" class="staff-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white font-semibold transition-all cursor-pointer">
+          <span class="flex items-center gap-2.5">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <span>Merchant Competitors</span>
+          </span>
+          <span id="nav-competitors-count" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300">0</span>
+        </button>
+
         <button type="button" onclick="switchTab('subscriptions')" data-tab="subscriptions" class="staff-nav-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-300 hover:bg-slate-900 hover:text-white font-semibold transition-all cursor-pointer">
           <span class="flex items-center gap-2.5">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -320,6 +328,107 @@
           </div>
         </section>
       </div>
+
+      <!-- SECTION 5: MERCHANT COMPETITORS -->
+      <div id="section-competitors" class="staff-section hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Registered Merchants</div>
+            <div id="mc-kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-100 p-4 shadow-sm">
+            <div class="text-xs font-medium text-emerald-700">Competitors Configured</div>
+            <div id="mc-kpi-configured" class="text-2xl font-bold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-amber-100 p-4 shadow-sm">
+            <div class="text-xs font-medium text-amber-700">Not Configured</div>
+            <div id="mc-kpi-unconfigured" class="text-2xl font-bold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-indigo-100 p-4 shadow-sm">
+            <div class="text-xs font-medium text-indigo-700">Total Competitor URLs</div>
+            <div id="mc-kpi-urls" class="text-2xl font-bold text-indigo-600 mt-1">0</div>
+          </div>
+        </div>
+
+        <section id="mc-list-panel" class="w-full bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Merchant Competitor URL Management</h2>
+              <p class="text-xs text-slate-500">View registered merchants and inspect all competitor URLs configured per merchant</p>
+            </div>
+            <div class="flex items-center gap-3 flex-wrap">
+              <div class="flex rounded-xl bg-slate-100 p-1 text-xs font-semibold text-slate-600">
+                <button type="button" onclick="filterCompetitorConfig('all')" class="mc-filter-btn px-3 py-1.5 rounded-lg bg-white shadow-sm text-slate-900" data-mc-filter="all">All</button>
+                <button type="button" onclick="filterCompetitorConfig('configured')" class="mc-filter-btn px-3 py-1.5 rounded-lg hover:text-slate-900" data-mc-filter="configured">Configured</button>
+                <button type="button" onclick="filterCompetitorConfig('unconfigured')" class="mc-filter-btn px-3 py-1.5 rounded-lg hover:text-slate-900" data-mc-filter="unconfigured">Not Configured</button>
+              </div>
+              <input id="mc-search-input" oninput="debouncedLoadMerchantCompetitors()" type="text" placeholder="Search name, email, Amazer ID, domain..." class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 w-64">
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                  <th class="py-3 px-5">Merchant</th>
+                  <th class="py-3 px-4">Amazer ID</th>
+                  <th class="py-3 px-4">Registered Domain</th>
+                  <th class="py-3 px-4">Registered Date</th>
+                  <th class="py-3 px-4">Competitor URLs</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-5 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody id="mc-tbody" class="divide-y divide-slate-100 text-slate-700">
+                <tr><td colspan="7" class="text-center py-10 text-slate-400">Select this tab to load merchant competitors...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div id="mc-pagination" class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between text-xs text-slate-500">
+            <span id="mc-page-info">Showing 0 merchants</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="mc-prev-btn" onclick="changeMerchantCompetitorPage(-1)" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer" disabled>Previous</button>
+              <button type="button" id="mc-next-btn" onclick="changeMerchantCompetitorPage(1)" class="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 disabled:opacity-40 cursor-pointer" disabled>Next</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Selected Merchant Competitor Details (Centered Modal) -->
+        <div id="mc-detail-panel" onclick="closeMerchantCompetitorDetail()" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div onclick="event.stopPropagation()" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="p-5 border-b border-slate-100 bg-indigo-50/40 flex items-start justify-between gap-4 shrink-0">
+              <div class="space-y-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 id="mc-detail-name" class="text-base font-bold text-slate-900">Merchant Details</h3>
+                  <span id="mc-detail-amazer-id" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-bold">AMZ-...</span>
+                </div>
+                <div class="text-xs text-slate-600 flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span><strong>Email:</strong> <span id="mc-detail-email">—</span></span>
+                  <span><strong>Registered Domain:</strong> <span id="mc-detail-domain">—</span></span>
+                </div>
+              </div>
+              <button type="button" onclick="closeMerchantCompetitorDetail()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 cursor-pointer shrink-0">Close</button>
+            </div>
+            <div class="overflow-y-auto overflow-x-auto flex-1">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                    <th class="py-3 px-5">Competitor Website URL</th>
+                    <th class="py-3 px-4">Competitor Domain</th>
+                    <th class="py-3 px-4">Added Date & Time</th>
+                    <th class="py-3 px-5">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="mc-detail-tbody" class="divide-y divide-slate-100 text-slate-700"></tbody>
+              </table>
+            </div>
+            <div class="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
+              <button type="button" onclick="closeMerchantCompetitorDetail()" class="px-4 py-1.5 text-xs font-bold rounded-xl bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </main>
   </div>
 
@@ -517,15 +626,34 @@
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         
-        if (data.kpis) {
-          document.getElementById('kpi-total').textContent = data.kpis.total_stores || 0;
-          document.getElementById('kpi-today').textContent = data.kpis.today_activated || 0;
-          document.getElementById('kpi-verified').textContent = data.kpis.verified_count || 0;
-          document.getElementById('kpi-watching').textContent = data.kpis.watching_count || 0;
-          document.getElementById('kpi-pending').textContent = data.kpis.pending_queue || 0;
-        }
+        const isRealStore = (s) => {
+          const url = (s.site_url || '').toLowerCase();
+          if (!url || url.includes('wpsandbox.wordpress.net') || url.includes('localhost') || url.includes('127.0.0.1')) {
+            return false;
+          }
+          if (s.created_at && new Date(s.created_at) < new Date('2026-12-01T00:00:00Z')) {
+            return false;
+          }
+          return true;
+        };
 
-        allStores = data.stores || [];
+        allStores = (data.stores || []).filter(isRealStore);
+
+        const todayStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('kpi-total').textContent = allStores.length;
+        document.getElementById('kpi-today').textContent = allStores.filter(
+          (s) => s.created_at && new Date(s.created_at).toISOString().slice(0, 10) === todayStr
+        ).length;
+        document.getElementById('kpi-verified').textContent = allStores.filter(
+          (s) => (s.status || '').toLowerCase() === 'verified'
+        ).length;
+        document.getElementById('kpi-watching').textContent = allStores.filter(
+          (s) => (s.status || '').toLowerCase() === 'watching'
+        ).length;
+        document.getElementById('kpi-pending').textContent = allStores.filter(
+          (s) => (s.status || 'pending').toLowerCase() === 'pending'
+        ).length;
+
         renderTable();
         renderSubscriptionsTable();
         renderCharts();
@@ -545,6 +673,7 @@
         overview: 'Overview & KPIs',
         stores: 'Enterprises & Stores Directory',
         subscriptions: 'PayPal Subscriptions Monitor',
+        competitors: 'Merchant Competitors',
         lookup: 'Reverse-IP Lookup Tool'
       };
       const titleEl = document.getElementById('page-title');
@@ -560,6 +689,9 @@
 
       if (tabId === 'overview' || tabId === 'subscriptions') {
         setTimeout(renderCharts, 50);
+      }
+      if (tabId === 'competitors') {
+        loadMerchantCompetitors(1);
       }
     }
 
@@ -988,6 +1120,152 @@
         resEl.innerHTML = `<span class="text-rose-500 font-medium">Lookup failed: ${err.message}</span>`;
       }
     }
+
+    let mcCurrentPage = 1;
+    let mcTotalPages = 1;
+    let mcConfigFilter = 'all';
+    let mcSearchTimer = null;
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function safeHttpUrl(url) {
+      try {
+        const u = new URL(String(url || ''));
+        if (u.protocol === 'http:' || u.protocol === 'https:') return u.href;
+      } catch (e) {}
+      return '';
+    }
+
+    function filterCompetitorConfig(filterVal) {
+      mcConfigFilter = filterVal;
+      document.querySelectorAll('.mc-filter-btn').forEach((btn) => {
+        btn.className = btn.getAttribute('data-mc-filter') === filterVal
+          ? 'mc-filter-btn px-3 py-1.5 rounded-lg bg-white shadow-sm text-slate-900'
+          : 'mc-filter-btn px-3 py-1.5 rounded-lg hover:text-slate-900 text-slate-600';
+      });
+      loadMerchantCompetitors(1);
+    }
+
+    function debouncedLoadMerchantCompetitors() {
+      clearTimeout(mcSearchTimer);
+      mcSearchTimer = setTimeout(() => loadMerchantCompetitors(1), 250);
+    }
+
+    function changeMerchantCompetitorPage(delta) {
+      const next = mcCurrentPage + delta;
+      if (next >= 1 && next <= mcTotalPages) loadMerchantCompetitors(next);
+    }
+
+    async function loadMerchantCompetitors(page = 1) {
+      const tbody = document.getElementById('mc-tbody');
+      if (!tbody) return;
+      const search = (document.getElementById('mc-search-input')?.value || '').trim();
+      try {
+        const params = new URLSearchParams({ page: String(page), limit: '15', configStatus: mcConfigFilter, search });
+        const res = await fetch(`${getApiUrl()}/api/v1/internal/admin/merchant-competitors?${params.toString()}`, {
+          headers: { 'x-staff-token': STAFF_TOKEN },
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const summary = data.summary || {};
+        document.getElementById('mc-kpi-total').textContent = summary.total_merchants ?? 0;
+        document.getElementById('mc-kpi-configured').textContent = summary.configured_merchants ?? 0;
+        document.getElementById('mc-kpi-unconfigured').textContent = summary.unconfigured_merchants ?? 0;
+        document.getElementById('mc-kpi-urls').textContent = summary.total_competitor_urls ?? 0;
+        const navBadge = document.getElementById('nav-competitors-count');
+        if (navBadge) navBadge.textContent = summary.total_competitor_urls ?? 0;
+
+        const pag = data.pagination || { page: 1, total_pages: 1, total: 0 };
+        mcCurrentPage = pag.page || 1;
+        mcTotalPages = pag.total_pages || 1;
+        document.getElementById('mc-page-info').textContent = `Page ${mcCurrentPage} of ${mcTotalPages} (${pag.total || 0} merchants)`;
+        document.getElementById('mc-prev-btn').disabled = mcCurrentPage <= 1;
+        document.getElementById('mc-next-btn').disabled = mcCurrentPage >= mcTotalPages;
+
+        const merchants = data.merchants || [];
+        if (merchants.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center py-10 text-slate-400">No merchants match your search or filter.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = merchants.map((m) => {
+          const regDate = m.registered_at ? new Date(m.registered_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'N/A';
+          const statusBadge = m.competitor_count > 0
+            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Configured</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">Not Configured</span>';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-5">
+                <div class="font-bold text-slate-900">${escapeHtml(m.merchant_name || 'Unassigned Merchant')}</div>
+                <div class="text-[11px] text-slate-500">${escapeHtml(m.merchant_email || 'No email')}</div>
+              </td>
+              <td class="py-3 px-4 font-mono text-[11px] font-semibold text-indigo-700">${escapeHtml(m.amazer_id || '—')}</td>
+              <td class="py-3 px-4 text-slate-700">${escapeHtml(m.registered_domain || '—')}</td>
+              <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(regDate)}</td>
+              <td class="py-3 px-4 font-bold text-slate-900">${m.competitor_count || 0}</td>
+              <td class="py-3 px-4">${statusBadge}</td>
+              <td class="py-3 px-5 text-right">
+                <button type="button" onclick="selectMerchantCompetitor(${Number(m.store_id)})" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold text-[11px] cursor-pointer">View URLs</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" class="text-center py-10 text-rose-500">Failed to load merchant competitors: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    async function selectMerchantCompetitor(storeId) {
+      const panel = document.getElementById('mc-detail-panel');
+      const tbody = document.getElementById('mc-detail-tbody');
+      if (!panel || !tbody) return;
+      panel.classList.remove('hidden');
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-400">Loading competitor URLs...</td></tr>';
+      try {
+        const res = await fetch(`${getApiUrl()}/api/v1/internal/admin/merchant-competitors/${encodeURIComponent(storeId)}`, {
+          headers: { 'x-staff-token': STAFF_TOKEN },
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const m = data.merchant || {};
+        document.getElementById('mc-detail-name').textContent = m.merchant_name || 'Merchant Details';
+        document.getElementById('mc-detail-amazer-id').textContent = m.amazer_id || '—';
+        document.getElementById('mc-detail-email').textContent = m.merchant_email || 'No email';
+        document.getElementById('mc-detail-domain').textContent = m.registered_domain || m.site_url || '—';
+        const comps = data.competitors || [];
+        if (comps.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-slate-400">This merchant has not configured any competitor URLs yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = comps.map((c) => {
+          const href = safeHttpUrl(c.competitor_url);
+          const urlCell = href
+            ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline font-medium break-all">${escapeHtml(c.competitor_url)}</a>`
+            : `<span class="text-slate-700 break-all">${escapeHtml(c.competitor_url)}</span>`;
+          const addedStr = c.added_at ? new Date(c.added_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'N/A';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-5">${urlCell}</td>
+              <td class="py-3 px-4 font-medium text-slate-800">${escapeHtml(c.competitor_domain || '—')}</td>
+              <td class="py-3 px-4 text-slate-500 whitespace-nowrap">${escapeHtml(addedStr)}</td>
+              <td class="py-3 px-5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">${escapeHtml(c.status || 'active')}</span></td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-rose-500">Error loading details: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
+    function closeMerchantCompetitorDetail() {
+      const panel = document.getElementById('mc-detail-panel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeMerchantCompetitorDetail();
+    });
 
     updateEnvBadge(masterConfig.environment);
     loadMasterConfig();

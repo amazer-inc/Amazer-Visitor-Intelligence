@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Zap,
   Clock,
@@ -33,12 +33,65 @@ export default function HighIntentTab({
   allHits = [],
   highIntentUrls = ['/pricing', '/product/industrial-turbine-sensor', '/checkout', '/four-plans', '/contact-sales'],
   opportunityDuration = 60,
+  competitorUrls = '',
+  wpSettings = {},
+  trackingEnabled = false,
   onNavigateTab,
   onSelectCompany,
   onSaveHighIntentUrls,
   planMeta = {},
   onOpenUpgrade,
 }) {
+  const [hiSubTab, setHiSubTab] = useState('merchant'); // 'merchant' | 'competitors'
+  const [compActivities, setCompActivities] = useState([]);
+  const [compSources, setCompSources] = useState([]);
+  const [compLoading, setCompLoading] = useState(false);
+  const [compError, setCompError] = useState('');
+  const [compNote, setCompNote] = useState('');
+  const [compMeta, setCompMeta] = useState({ total_configured: 0, max_allowed: null, limit_reached: false, shared_visitors_count: 0 });
+
+  useEffect(() => {
+    if (hiSubTab !== 'competitors') return;
+    if (!wpSettings?.apiUrl || !wpSettings?.storeUrl) {
+      setCompActivities([]);
+      setCompSources([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setCompLoading(true);
+      setCompError('');
+      try {
+        const headers = {};
+        if (wpSettings.storeApiKey) headers['x-store-key'] = wpSettings.storeApiKey;
+        const compStr = competitorUrls || wpSettings.competitorUrls || '';
+        const url = `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/high-intent-competitors?storeUrl=${encodeURIComponent(
+          wpSettings.storeUrl
+        )}&competitors=${encodeURIComponent(compStr)}`;
+        const res = await fetch(url, { headers });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to load competitor activity');
+        if (!cancelled) {
+          setCompActivities(Array.isArray(data.activities) ? data.activities : []);
+          setCompSources(Array.isArray(data.competitor_sources) ? data.competitor_sources : []);
+          setCompNote(data.tracking_note || '');
+          setCompMeta({
+            total_configured: data.total_configured || 0,
+            max_allowed: data.max_allowed ?? null,
+            limit_reached: Boolean(data.limit_reached),
+            shared_visitors_count: data.shared_visitors_count || 0,
+          });
+        }
+      } catch (err) {
+        if (!cancelled) setCompError(err.message || 'Could not load competitor activity');
+      } finally {
+        if (!cancelled) setCompLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hiSubTab, competitorUrls, wpSettings?.apiUrl, wpSettings?.storeUrl, wpSettings?.storeApiKey, wpSettings?.competitorUrls, trackingEnabled]);
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedIp, setCopiedIp] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
@@ -320,6 +373,16 @@ export default function HighIntentTab({
     }
   };
 
+  const formatCompDuration = (sec, status) => {
+    if (status === 'unavailable' || sec == null) return 'Unavailable';
+    const s = Math.max(0, parseInt(sec, 10) || 0);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    if (m === 0) return `${rem}s`;
+    if (rem === 0) return `${m}m`;
+    return `${m}m ${rem}s`;
+  };
+
   return (
     <div className="space-y-6 w-full max-w-full overflow-hidden">
       {/* Top Analytics Summary Cards */}
@@ -471,6 +534,199 @@ export default function HighIntentTab({
         </div>
       </div>
 
+      {/* Sub-navigation placed above the table: High Intent Activity vs Competitor Page Activity */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-2 shadow-2xs">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setHiSubTab('merchant')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+              hiSubTab === 'merchant'
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            High Intent Activity
+          </button>
+          <button
+            type="button"
+            onClick={() => setHiSubTab('competitors')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
+              hiSubTab === 'competitors'
+                ? 'bg-indigo-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            <span>Competitor Page Activity</span>
+            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${hiSubTab === 'competitors' ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              {compActivities.length}
+            </span>
+          </button>
+        </div>
+        <span className="text-[11px] text-slate-500 px-2">
+          {hiSubTab === 'merchant'
+            ? 'Merchant-configured high-intent funnel pages'
+            : 'Authorized cross-network competitor observations only'}
+        </span>
+      </div>
+
+      {hiSubTab === 'competitors' ? (
+        <div className="space-y-5">
+          <div className="bg-blue-50/80 border border-blue-200 rounded-2xl p-4 text-xs text-blue-900 space-y-1">
+            <div className="font-bold flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
+              <span>Authorized Competitor Tracking Notice</span>
+            </div>
+            <p className="text-blue-800/90 leading-relaxed">
+              {compNote || 'Browser privacy and Same-Origin protections prevent observing third-party competitor websites directly. Only actual observed visits on competitor properties that also run authorized Amazer tracking are shown below; unmonitored competitors are marked Unavailable.'}
+            </p>
+          </div>
+
+          {compMeta.limit_reached && (
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  <strong>Free Plan Competitor Limit:</strong> Showing {compMeta.max_allowed} of {compMeta.total_configured} configured competitor URLs. Upgrade to Premium to monitor all configured competitors.
+                </span>
+              </div>
+              {onOpenUpgrade && (
+                <button
+                  type="button"
+                  onClick={onOpenUpgrade}
+                  className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs cursor-pointer"
+                >
+                  Upgrade to Premium
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Competitor Sources</div>
+              <div className="text-2xl font-black text-slate-900 mt-1">{compSources.length}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Active monitored domains</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Shared Visitors (IP-Correlated)</div>
+              <div className="text-2xl font-black text-indigo-600 mt-1">{compMeta.shared_visitors_count}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Matched across authorized Amazer sites</div>
+            </div>
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Competitor Page Activity</div>
+              <div className="text-2xl font-black text-slate-900 mt-1">{compActivities.length}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Observed competitor page views</div>
+            </div>
+          </div>
+
+          {compSources.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Configured Competitor Sources</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {compSources.map((src) => (
+                  <div key={src.competitor_domain} className="flex items-start justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50/70">
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold text-slate-900 truncate">{src.competitor_domain}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{src.competitor_url}</div>
+                      <div className="text-[11px] text-slate-500 mt-1">{src.reason}</div>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                      src.status === 'tracked'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-slate-200 text-slate-700'
+                    }`}>
+                      {src.status === 'tracked' ? 'Tracked' : 'Unavailable'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xs overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Competitor Page Activity</h3>
+                <p className="text-xs text-slate-500">Observed cross-network visitor sessions on configured competitor pages</p>
+              </div>
+              {onNavigateTab && (
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('settings')}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Configure Competitors
+                </button>
+              )}
+            </div>
+
+            {compError && (
+              <div className="p-4 text-xs text-rose-600 bg-rose-50 border-b border-rose-100">{compError}</div>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-semibold">
+                    <th className="py-3 px-4">Competitor Domain</th>
+                    <th className="py-3 px-4">Competitor Page URL</th>
+                    <th className="py-3 px-4">Visitor Identifier</th>
+                    <th className="py-3 px-4">Engagement Duration</th>
+                    <th className="py-3 px-4">Visit Date & Time</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {compLoading ? (
+                    <tr><td colSpan={5} className="text-center py-10 text-slate-400">Loading competitor page activity...</td></tr>
+                  ) : compActivities.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center py-10 text-slate-400">
+                        {compSources.length === 0
+                          ? 'No competitor URLs configured yet. Add competitor URLs in Settings to monitor eligible cross-network activity.'
+                          : 'No observed competitor page visits available from authorized Amazer tracking sources.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    compActivities.map((act) => (
+                      <tr key={act.id} className="hover:bg-slate-50">
+                        <td className="py-3 px-4 font-bold text-slate-900">{act.competitor_domain}</td>
+                        <td className="py-3 px-4 font-mono text-indigo-700 break-all">{act.competitor_page_url}</td>
+                        <td className="py-3 px-4">
+                          <div className="font-mono text-slate-800">{act.visitor_id}</div>
+                          {act.visitor_ip_masked && (
+                            <div className="text-[10px] text-slate-400 font-mono">{act.visitor_ip_masked}</div>
+                          )}
+                        </td>
+                        <td className="py-3 px-4">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-900">
+                              {formatCompDuration(act.engagement_seconds, act.tracking_status)}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                              act.tracking_status === 'measured'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                : act.tracking_status === 'estimated'
+                                ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                : 'bg-slate-100 text-slate-600'
+                            }`}>
+                              {act.tracking_status}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                          {act.visit_date ? new Date(act.visit_date).toLocaleString() : 'N/A'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+      <>
       {/* ======================================================================= */}
       {/* 4. High-Intent Visitor Table with Search, Filter, and Pagination       */}
       {/* ======================================================================= */}
@@ -720,6 +976,8 @@ export default function HighIntentTab({
           </div>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

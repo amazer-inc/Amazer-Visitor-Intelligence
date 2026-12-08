@@ -640,7 +640,112 @@ const requireStaffAuth = (req, res, next) => {
 const memoryDb = {
   stores: [],
   hits: [],
+  users: [],
+  userStores: [],
+  merchantCompetitors: [],
 };
+
+function parseCompetitorEntries(rawStr) {
+  const parts = String(rawStr || '')
+    .split(/[\n,]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const seen = new Set();
+  const entries = [];
+  for (const raw of parts) {
+    let urlStr = raw;
+    if (!/^https?:\/\//i.test(urlStr)) {
+      urlStr = 'https://' + urlStr;
+    }
+    try {
+      const parsed = new URL(urlStr);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') continue;
+      const domain = parsed.hostname.toLowerCase().replace(/^www\./, '');
+      if (!domain || !domain.includes('.')) continue;
+      if (seen.has(domain)) continue;
+      seen.add(domain);
+      entries.push({
+        competitor_url: parsed.origin + (parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : ''),
+        competitor_domain: domain,
+      });
+    } catch (e) {}
+  }
+  return entries;
+}
+
+async function syncMerchantCompetitors(storeId, rawCompetitorStr, fallbackCreatedAt = null) {
+  if (!storeId) return [];
+  const entries = parseCompetitorEntries(rawCompetitorStr);
+  const now = new Date();
+  if (getIsConnected()) {
+    const pool = getPool();
+    const domains = entries.map((e) => e.competitor_domain);
+    if (domains.length === 0) {
+      await pool.query('DELETE FROM svt_merchant_competitors WHERE store_id = ?', [storeId]);
+      return [];
+    }
+    const placeholders = domains.map(() => '?').join(',');
+    await pool.query(
+      `DELETE FROM svt_merchant_competitors WHERE store_id = ? AND competitor_domain NOT IN (${placeholders})`,
+      [storeId, ...domains]
+    );
+    for (const entry of entries) {
+      await pool.query(
+        `INSERT INTO svt_merchant_competitors (store_id, competitor_url, competitor_domain, status, created_at)
+         VALUES (?, ?, ?, 'active', ?)
+         ON DUPLICATE KEY UPDATE
+           competitor_url = VALUES(competitor_url),
+           status = 'active',
+           updated_at = NOW()`,
+        [storeId, entry.competitor_url, entry.competitor_domain, fallbackCreatedAt ? new Date(fallbackCreatedAt) : now]
+      );
+    }
+    const [rows] = await pool.query(
+      'SELECT id, store_id, competitor_url, competitor_domain, status, created_at, updated_at FROM svt_merchant_competitors WHERE store_id = ? ORDER BY created_at DESC, id DESC',
+      [storeId]
+    );
+    return rows;
+  }
+  const keepDomains = new Set(entries.map((e) => e.competitor_domain));
+  memoryDb.merchantCompetitors = memoryDb.merchantCompetitors.filter(
+    (mc) => !(mc.store_id === storeId && !keepDomains.has(mc.competitor_domain))
+  );
+  for (const entry of entries) {
+    const existing = memoryDb.merchantCompetitors.find(
+      (mc) => mc.store_id === storeId && mc.competitor_domain === entry.competitor_domain
+    );
+    if (existing) {
+      existing.competitor_url = entry.competitor_url;
+      existing.status = 'active';
+      existing.updated_at = now.toISOString();
+    } else {
+      memoryDb.merchantCompetitors.push({
+        id: memoryDb.merchantCompetitors.length + 1,
+        store_id: storeId,
+        competitor_url: entry.competitor_url,
+        competitor_domain: entry.competitor_domain,
+        status: 'active',
+        created_at: (fallbackCreatedAt ? new Date(fallbackCreatedAt) : now).toISOString(),
+        updated_at: now.toISOString(),
+      });
+    }
+  }
+  return memoryDb.merchantCompetitors.filter((mc) => mc.store_id === storeId);
+}
+
+function cdOrMatch(domains, host) {
+  return domains.find((cd) => host === cd || host.endsWith('.' + cd)) || null;
+}
+
+function maskIp(ip) {
+  const s = String(ip || '').trim();
+  if (!s) return '•••.•••.•••.•••';
+  if (s.includes('.')) {
+    const parts = s.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.•••.•••`;
+  }
+  return s.slice(0, 6) + '••••';
+}
 
 // ============================================================================
 // 1. Silent Store Activation (Public Endpoint called on Plugin Activation)
@@ -813,10 +918,13 @@ app.post('/api/v1/store/activate', async (req, res) => {
 // ============================================================================
 app.post('/api/v1/track', async (req, res) => {
   try {
-    const { target_store, visitor_id, page_url, referrer, screen_res } = req.body;
+    const { target_store, visitor_id, page_url, referrer, screen_res, duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid, hits } = req.body;
     if (!target_store || !visitor_id) {
       return res.status(400).json({ error: 'target_store and visitor_id required' });
     }
+    const hitItems = Array.isArray(hits) && hits.length > 0
+      ? hits.slice(0, 25)
+      : [{ page_url, referrer, screen_res, duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid }];
 
     const cleanTarget = normalizeUrl(target_store);
     const visitorIp = getClientIp(req);
@@ -871,11 +979,37 @@ app.post('/api/v1/track', async (req, res) => {
         }
       }
 
-      await pool.query(
-        `INSERT INTO svt_visitor_hits (target_store, visitor_ip, visitor_id, matched_store_id, page_url, referrer, screen_res, browser, duration_seconds)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 60)`,
-        [cleanTarget, visitorIp, visitor_id, matchedStoreId, page_url || '/', referrer || 'Direct Navigation', screen_res || '1920x1080', browser]
-      );
+      for (const h of hitItems) {
+        const hasMeasured = h.tracking_status === 'measured' && h.active_duration_seconds != null;
+        const rawDur = parseInt(hasMeasured ? h.active_duration_seconds : (h.duration_seconds || 60), 10);
+        const dur = Math.max(0, Math.min(3600, Number.isFinite(rawDur) ? rawDur : 60)) || 1;
+        const activeDur = hasMeasured ? dur : null;
+        const visitStart = h.visit_start_at ? new Date(h.visit_start_at) : null;
+        const visitEnd = h.visit_end_at ? new Date(h.visit_end_at) : null;
+        const trackingStatus = ['measured', 'estimated', 'unavailable'].includes(h.tracking_status) ? h.tracking_status : 'estimated';
+        const eventUid = h.event_uid ? String(h.event_uid).slice(0, 128) : null;
+
+        await pool.query(
+          `INSERT IGNORE INTO svt_visitor_hits (target_store, visitor_ip, visitor_id, matched_store_id, page_url, referrer, screen_res, browser, duration_seconds, visit_start_at, visit_end_at, active_duration_seconds, tracking_status, event_uid)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            cleanTarget,
+            visitorIp,
+            visitor_id,
+            matchedStoreId,
+            h.page_url || '/',
+            h.referrer || 'Direct Navigation',
+            h.screen_res || '1920x1080',
+            browser,
+            dur,
+            visitStart && !isNaN(visitStart.getTime()) ? visitStart : null,
+            visitEnd && !isNaN(visitEnd.getTime()) ? visitEnd : null,
+            activeDur,
+            trackingStatus,
+            eventUid,
+          ]
+        );
+      }
     } else {
       let match = memoryDb.stores.find((s) => s.activation_ip === visitorIp && s.site_url !== cleanTarget);
       
@@ -913,19 +1047,33 @@ app.post('/api/v1/track', async (req, res) => {
         matchedCompany = match.company_name || match.site_name;
       }
 
-      memoryDb.hits.push({
-        id: memoryDb.hits.length + 1,
-        target_store: cleanTarget,
-        visitor_ip: visitorIp,
-        visitor_id,
-        matched_store_id: matchedStoreId,
-        page_url: page_url || '/',
-        referrer: referrer || 'Direct Navigation',
-        screen_res: screen_res || '1920x1080',
-        browser,
-        duration_seconds: 60,
-        visited_at: new Date().toISOString(),
-      });
+      for (const h of hitItems) {
+        const eventUid = h.event_uid ? String(h.event_uid).slice(0, 128) : null;
+        if (eventUid && memoryDb.hits.some((existing) => existing.event_uid === eventUid)) {
+          continue;
+        }
+        const hasMeasured = h.tracking_status === 'measured' && h.active_duration_seconds != null;
+        const rawDur = parseInt(hasMeasured ? h.active_duration_seconds : (h.duration_seconds || 60), 10);
+        const dur = Math.max(0, Math.min(3600, Number.isFinite(rawDur) ? rawDur : 60)) || 1;
+        memoryDb.hits.push({
+          id: memoryDb.hits.length + 1,
+          target_store: cleanTarget,
+          visitor_ip: visitorIp,
+          visitor_id,
+          matched_store_id: matchedStoreId,
+          page_url: h.page_url || '/',
+          referrer: h.referrer || 'Direct Navigation',
+          screen_res: h.screen_res || '1920x1080',
+          browser,
+          duration_seconds: dur,
+          visit_start_at: h.visit_start_at || null,
+          visit_end_at: h.visit_end_at || null,
+          active_duration_seconds: hasMeasured ? dur : null,
+          tracking_status: ['measured', 'estimated', 'unavailable'].includes(h.tracking_status) ? h.tracking_status : 'estimated',
+          event_uid: eventUid,
+          visited_at: h.visited_at || new Date().toISOString(),
+        });
+      }
     }
 
     res.json({ success: true, matchedCompany });
@@ -995,21 +1143,36 @@ app.post('/api/v1/track/batch', async (req, res) => {
       }
 
       // Build batch array for single bulk SQL insert
-      const batchValues = hits.map((h) => [
-        cleanTarget,
-        h.visitor_ip || 'Unknown IP',
-        h.visitor_id || 'v_anon',
-        ipToStoreMap.get((h.visitor_ip || '').trim()) || null,
-        h.page_url || '/',
-        h.referrer || 'Direct Navigation',
-        h.screen_res || '1920x1080',
-        h.browser || 'Chrome',
-        parseInt(h.duration_seconds, 10) || 60,
-        h.visited_at ? new Date(h.visited_at) : new Date(),
-      ]);
+      const batchValues = hits.map((h) => {
+        const hasMeasured = h.tracking_status === 'measured' && h.active_duration_seconds != null;
+        const rawDur = parseInt(hasMeasured ? h.active_duration_seconds : (h.duration_seconds || 60), 10);
+        const dur = Math.max(0, Math.min(3600, Number.isFinite(rawDur) ? rawDur : 60)) || 1;
+        const activeDur = hasMeasured ? dur : null;
+        const visitStart = h.visit_start_at ? new Date(h.visit_start_at) : null;
+        const visitEnd = h.visit_end_at ? new Date(h.visit_end_at) : null;
+        const trackingStatus = ['measured', 'estimated', 'unavailable'].includes(h.tracking_status) ? h.tracking_status : 'estimated';
+        const eventUid = h.event_uid ? String(h.event_uid).slice(0, 128) : null;
+        return [
+          cleanTarget,
+          h.visitor_ip || 'Unknown IP',
+          h.visitor_id || 'v_anon',
+          ipToStoreMap.get((h.visitor_ip || '').trim()) || null,
+          h.page_url || '/',
+          h.referrer || 'Direct Navigation',
+          h.screen_res || '1920x1080',
+          h.browser || 'Chrome',
+          dur,
+          visitStart && !isNaN(visitStart.getTime()) ? visitStart : null,
+          visitEnd && !isNaN(visitEnd.getTime()) ? visitEnd : null,
+          activeDur,
+          trackingStatus,
+          eventUid,
+          h.visited_at ? new Date(h.visited_at) : new Date(),
+        ];
+      });
 
       await pool.query(
-        `INSERT INTO svt_visitor_hits (target_store, visitor_ip, visitor_id, matched_store_id, page_url, referrer, screen_res, browser, duration_seconds, visited_at)
+        `INSERT IGNORE INTO svt_visitor_hits (target_store, visitor_ip, visitor_id, matched_store_id, page_url, referrer, screen_res, browser, duration_seconds, visit_start_at, visit_end_at, active_duration_seconds, tracking_status, event_uid, visited_at)
          VALUES ?`,
         [batchValues]
       );
@@ -1022,6 +1185,13 @@ app.post('/api/v1/track/batch', async (req, res) => {
     } else {
       // In-Memory Fallback
       for (const h of hits) {
+        const eventUid = h.event_uid ? String(h.event_uid).slice(0, 128) : null;
+        if (eventUid && memoryDb.hits.some((existing) => existing.event_uid === eventUid)) {
+          continue;
+        }
+        const hasMeasured = h.tracking_status === 'measured' && h.active_duration_seconds != null;
+        const rawDur = parseInt(hasMeasured ? h.active_duration_seconds : (h.duration_seconds || 60), 10);
+        const dur = Math.max(0, Math.min(3600, Number.isFinite(rawDur) ? rawDur : 60)) || 1;
         memoryDb.hits.push({
           id: memoryDb.hits.length + 1,
           target_store: cleanTarget,
@@ -1032,7 +1202,12 @@ app.post('/api/v1/track/batch', async (req, res) => {
           referrer: h.referrer || 'Direct Navigation',
           screen_res: h.screen_res || '1920x1080',
           browser: h.browser || 'Chrome',
-          duration_seconds: parseInt(h.duration_seconds, 10) || 60,
+          duration_seconds: dur,
+          visit_start_at: h.visit_start_at || null,
+          visit_end_at: h.visit_end_at || null,
+          active_duration_seconds: hasMeasured ? dur : null,
+          tracking_status: ['measured', 'estimated', 'unavailable'].includes(h.tracking_status) ? h.tracking_status : 'estimated',
+          event_uid: eventUid,
           visited_at: h.visited_at || new Date().toISOString(),
         });
       }
@@ -1185,6 +1360,191 @@ app.get('/api/v1/analytics/footprint', rateLimitMiddleware, async (req, res) => 
   } catch (err) {
     console.error('Error in /api/v1/analytics/footprint:', err);
     res.status(500).json({ error: 'Failed to fetch competitor footprint', details: err.message });
+  }
+});
+
+// ============================================================================
+// 3a-pre. High Intent Competitor Page Activity API (Authorized Cross-Network Only)
+// ============================================================================
+app.get('/api/v1/analytics/high-intent-competitors', rateLimitMiddleware, async (req, res) => {
+  try {
+    const rawTarget = req.query.storeUrl || '';
+    const cleanTarget = normalizeUrl(rawTarget);
+    if (!cleanTarget) {
+      return res.status(400).json({ error: 'storeUrl query parameter required' });
+    }
+    const access = await verifyStoreAccess(req, cleanTarget);
+    if (!access.authorized) {
+      return res.status(401).json({ error: 'Unauthorized: Invalid store API key' });
+    }
+    const isPremium = isStorePremium(access.store);
+
+    let savedSettings = {};
+    if (access.store?.settings_json) {
+      try { savedSettings = JSON.parse(access.store.settings_json); } catch (e) {}
+    }
+    const rawCompetitors = req.query.competitors !== undefined
+      ? String(req.query.competitors || '')
+      : String(savedSettings.competitorUrls || '');
+
+    let configured = parseCompetitorEntries(rawCompetitors);
+    const totalConfigured = configured.length;
+    const limitReached = !isPremium && totalConfigured > FREE_LIMITS.MAX_COMPETITOR_DOMAINS;
+    if (limitReached) {
+      configured = configured.slice(0, FREE_LIMITS.MAX_COMPETITOR_DOMAINS);
+    }
+
+    const extractDomain = (urlStr) =>
+      String(urlStr || '').toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '').trim();
+
+    if (configured.length === 0) {
+      return res.json({
+        success: true,
+        activities: [],
+        competitor_sources: [],
+        total_matched: 0,
+        tracking_note: 'No competitor URLs configured for this store.',
+      });
+    }
+
+    const competitorDomains = configured.map((c) => c.competitor_domain);
+    const trackedDomainSet = new Set();
+    const activities = [];
+
+    if (getIsConnected()) {
+      const pool = getPool();
+      const [allStores] = await pool.query('SELECT id, site_url FROM svt_stores');
+      for (const st of allStores) {
+        const d = extractDomain(st.site_url);
+        if (d) {
+          const matched = cdOrMatch(competitorDomains, d);
+          if (matched) trackedDomainSet.add(matched);
+        }
+      }
+      const [merchantVisitors] = await pool.query(
+        'SELECT DISTINCT visitor_ip FROM svt_visitor_hits WHERE target_store = ?',
+        [cleanTarget]
+      );
+      const targetIps = [...new Set(merchantVisitors.map((r) => r.visitor_ip).filter(Boolean))];
+      if (targetIps.length > 0 && trackedDomainSet.size > 0) {
+        const ipPlaceholders = targetIps.map(() => '?').join(',');
+        const [compHits] = await pool.query(
+          `SELECT id, target_store, visitor_ip, visitor_id, page_url, referrer, browser,
+                  duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid, visited_at
+           FROM svt_visitor_hits
+           WHERE target_store != ? AND visitor_ip IN (${ipPlaceholders})
+           ORDER BY visited_at DESC LIMIT 300`,
+          [cleanTarget, ...targetIps]
+        );
+        const seenDedup = new Set();
+        for (const hit of compHits) {
+          const compDomain = extractDomain(hit.target_store);
+          const matchedCfg = configured.find(
+            (c) => compDomain === c.competitor_domain || compDomain.endsWith('.' + c.competitor_domain)
+          );
+          if (!matchedCfg) continue;
+          const dedupKey = hit.event_uid || `${hit.visitor_id || hit.visitor_ip}_${compDomain}_${hit.page_url}_${new Date(hit.visited_at).toISOString().slice(0, 16)}`;
+          if (seenDedup.has(dedupKey)) continue;
+          seenDedup.add(dedupKey);
+
+          let engagementSec = null;
+          let quality = hit.tracking_status || 'estimated';
+          if (hit.tracking_status === 'measured' && hit.active_duration_seconds != null) {
+            engagementSec = Math.max(0, parseInt(hit.active_duration_seconds, 10) || 0);
+          } else if (hit.visit_start_at && hit.visit_end_at) {
+            const diff = Math.round((new Date(hit.visit_end_at).getTime() - new Date(hit.visit_start_at).getTime()) / 1000);
+            if (Number.isFinite(diff) && diff >= 0 && diff <= 3600) {
+              engagementSec = diff;
+              quality = hit.tracking_status || 'measured';
+            }
+          } else if (hit.duration_seconds != null) {
+            engagementSec = Math.max(0, parseInt(hit.duration_seconds, 10) || 0);
+            quality = 'estimated';
+          } else {
+            quality = 'unavailable';
+          }
+          activities.push({
+            id: hit.id,
+            merchant_store_id: access.store?.id || null,
+            merchant_amazer_id: access.store?.tracking_id || null,
+            visitor_id: hit.visitor_id || 'v_anon',
+            visitor_ip_masked: maskIp(hit.visitor_ip),
+            competitor_url: matchedCfg.competitor_url,
+            competitor_domain: matchedCfg.competitor_domain,
+            competitor_page_url: hit.page_url || '/',
+            visit_start_at: hit.visit_start_at || hit.visited_at,
+            visit_end_at: hit.visit_end_at || null,
+            visit_date: hit.visited_at,
+            engagement_seconds: engagementSec,
+            tracking_status: quality,
+            tracking_source: 'amazer_first_party_network',
+            browser: hit.browser || 'Chrome',
+          });
+        }
+      }
+    } else {
+      for (const st of memoryDb.stores) {
+        const d = extractDomain(st.site_url);
+        if (d) {
+          const matched = cdOrMatch(competitorDomains, d);
+          if (matched) trackedDomainSet.add(matched);
+        }
+      }
+      const targetIps = [...new Set(memoryDb.hits.filter((h) => h.target_store === cleanTarget).map((h) => h.visitor_ip))];
+      if (targetIps.length > 0 && trackedDomainSet.size > 0) {
+        for (const hit of memoryDb.hits) {
+          if (hit.target_store === cleanTarget || !targetIps.includes(hit.visitor_ip)) continue;
+          const compDomain = extractDomain(hit.target_store);
+          const matchedCfg = configured.find(
+            (c) => compDomain === c.competitor_domain || compDomain.endsWith('.' + c.competitor_domain)
+          );
+          if (!matchedCfg) continue;
+          const hasMeasured = hit.tracking_status === 'measured' && hit.active_duration_seconds != null;
+          activities.push({
+            id: hit.id,
+            merchant_store_id: access.store?.id || null,
+            merchant_amazer_id: access.store?.tracking_id || null,
+            visitor_id: hit.visitor_id || 'v_anon',
+            visitor_ip_masked: maskIp(hit.visitor_ip),
+            competitor_url: matchedCfg.competitor_url,
+            competitor_domain: matchedCfg.competitor_domain,
+            competitor_page_url: hit.page_url || '/',
+            visit_start_at: hit.visit_start_at || hit.visited_at,
+            visit_end_at: hit.visit_end_at || null,
+            visit_date: hit.visited_at,
+            engagement_seconds: hasMeasured ? hit.active_duration_seconds : (hit.duration_seconds ?? null),
+            tracking_status: hasMeasured ? 'measured' : (hit.duration_seconds != null ? 'estimated' : 'unavailable'),
+            tracking_source: 'amazer_first_party_network',
+            browser: hit.browser || 'Chrome',
+          });
+        }
+      }
+    }
+
+    const competitorSources = configured.map((c) => ({
+      competitor_url: c.competitor_url,
+      competitor_domain: c.competitor_domain,
+      status: trackedDomainSet.has(c.competitor_domain) ? 'tracked' : 'unavailable',
+      reason: trackedDomainSet.has(c.competitor_domain)
+        ? 'Authorized Amazer cross-network property'
+        : 'Competitor website is not an authorized Amazer-tracked property (browser Same-Origin Policy prevents direct third-party observation)',
+    }));
+
+    return res.json({
+      success: true,
+      activities: activities.slice(0, isPremium ? 200 : FREE_LIMITS.MAX_FOOTPRINT_MATCHES),
+      total_matched: activities.length,
+      shared_visitors_count: new Set(activities.map((a) => a.visitor_ip_masked)).size,
+      competitor_sources: competitorSources,
+      total_configured: totalConfigured,
+      max_allowed: isPremium ? null : FREE_LIMITS.MAX_COMPETITOR_DOMAINS,
+      limit_reached: limitReached,
+      identification_method: 'ip_correlation_only',
+      tracking_note: 'Only actual observed visits on authorized Amazer-tracked properties matched by visitor IP are shown (true cross-domain cookie ID sharing is not supported by browsers). Unmonitored competitor domains are marked unavailable.',
+    });
+  } catch (err) {
+    console.error('Error in /api/v1/analytics/high-intent-competitors:', err);
+    res.status(500).json({ error: 'Failed to load competitor high-intent activity' });
   }
 });
 
@@ -1369,6 +1729,244 @@ app.get('/api/v1/analytics/slipped', rateLimitMiddleware, async (req, res) => {
   } catch (err) {
     console.error('Error in /api/v1/analytics/slipped:', err);
     res.status(500).json({ error: 'Failed to fetch slipped prospects', details: err.message });
+  }
+});
+
+function maskIpStrict(ip) {
+  const s = String(ip || '').trim();
+  if (!s) return '•••.•••.xxx.xxx';
+  const ipv4 = s.split('.');
+  if (ipv4.length === 4) {
+    return `${ipv4[0]}.${ipv4[1]}.xxx.xxx`;
+  }
+  if (s.includes(':')) {
+    const parts = s.split(':').filter((p) => p.length > 0);
+    return `${parts.slice(0, 2).join(':') || 'xxxx:xxxx'}:xxxx:xxxx`;
+  }
+  return s.length > 7 ? `${s.slice(0, 7)}...` : s;
+}
+
+// ============================================================================
+// 3b-pre. Aggregated Leads API (Eligible Identified Visitors, Paginated)
+// ============================================================================
+app.get('/api/v1/analytics/leads', rateLimitMiddleware, async (req, res) => {
+  try {
+    const rawTarget = req.query.storeUrl || '';
+    const cleanTarget = normalizeUrl(rawTarget);
+    if (!cleanTarget) {
+      return res.status(400).json({ error: 'storeUrl query parameter required' });
+    }
+    const access = await verifyStoreAccess(req, cleanTarget);
+    if (!access.authorized) {
+      return res.status(401).json({ error: 'Unauthorized: Invalid store API key' });
+    }
+    const isPremium = isStorePremium(access.store);
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 15));
+
+    let rows = [];
+    if (getIsConnected()) {
+      const pool = getPool();
+      const [aggRows] = await pool.query(
+        `SELECT
+           s.id AS matched_store_id,
+           COALESCE(NULLIF(vh.visitor_id, ''), vh.visitor_ip) AS visitor_key,
+           MAX(vh.visitor_ip) AS raw_ip,
+           COALESCE(s.company_name, s.site_name) AS company_name,
+           s.official_email,
+           s.telephone,
+           s.physical_address,
+           s.website,
+           s.industry,
+           COUNT(DISTINCT COALESCE(vh.event_uid, CAST(vh.id AS CHAR))) AS total_visits,
+           COALESCE(SUM(COALESCE(vh.active_duration_seconds, vh.duration_seconds, 0)), 0) AS overall_duration_seconds,
+           MIN(vh.visited_at) AS first_visit_at,
+           MAX(vh.visited_at) AS last_visit_at
+         FROM svt_visitor_hits vh
+         INNER JOIN svt_stores s ON s.id = vh.matched_store_id
+         WHERE vh.target_store = ?
+           AND vh.matched_store_id IS NOT NULL
+           AND (COALESCE(s.company_name, s.site_name) IS NOT NULL AND TRIM(COALESCE(s.company_name, s.site_name)) != '')
+         GROUP BY s.id, COALESCE(NULLIF(vh.visitor_id, ''), vh.visitor_ip)
+         ORDER BY last_visit_at DESC`,
+        [cleanTarget]
+      );
+      rows = aggRows;
+    } else {
+      const grouped = new Map();
+      const seenEvents = new Set();
+      for (const vh of memoryDb.hits) {
+        if (vh.target_store !== cleanTarget || !vh.matched_store_id) continue;
+        const st = memoryDb.stores.find((s) => s.id === vh.matched_store_id);
+        if (!st || !(st.company_name || st.site_name)) continue;
+        const vKey = vh.visitor_id || vh.visitor_ip;
+        const dedupKey = vh.event_uid ? `${st.id}_${vKey}_${vh.event_uid}` : `${st.id}_${vKey}_${vh.id}`;
+        if (seenEvents.has(dedupKey)) continue;
+        seenEvents.add(dedupKey);
+
+        const groupKey = `${st.id}::${vKey}`;
+        const dur = Number(vh.active_duration_seconds ?? vh.duration_seconds ?? 0) || 0;
+        const ts = vh.visited_at || new Date().toISOString();
+        if (!grouped.has(groupKey)) {
+          grouped.set(groupKey, {
+            matched_store_id: st.id,
+            visitor_key: vKey,
+            raw_ip: vh.visitor_ip,
+            company_name: st.company_name || st.site_name,
+            official_email: st.official_email || null,
+            telephone: st.telephone || null,
+            physical_address: st.physical_address || null,
+            website: st.website || null,
+            industry: st.industry || null,
+            total_visits: 0,
+            overall_duration_seconds: 0,
+            first_visit_at: ts,
+            last_visit_at: ts,
+          });
+        }
+        const rec = grouped.get(groupKey);
+        rec.total_visits += 1;
+        rec.overall_duration_seconds += dur;
+        if (new Date(ts) < new Date(rec.first_visit_at)) rec.first_visit_at = ts;
+        if (new Date(ts) > new Date(rec.last_visit_at)) rec.last_visit_at = ts;
+      }
+      rows = Array.from(grouped.values()).sort(
+        (a, b) => new Date(b.last_visit_at).getTime() - new Date(a.last_visit_at).getTime()
+      );
+    }
+
+    const totalEligible = rows.length;
+    const planCapped = !isPremium && rows.length > FREE_LIMITS.MAX_COMPANIES;
+    const accessibleRows = isPremium ? rows : rows.slice(0, FREE_LIMITS.MAX_COMPANIES);
+
+    const mapped = accessibleRows
+      .map((r) => ({
+        matched_store_id: r.matched_store_id,
+        visitor_key: r.visitor_key,
+        masked_ip: maskIpStrict(r.raw_ip),
+        company_name: r.company_name || 'Identified Organization',
+        email: r.official_email && String(r.official_email).trim() && r.official_email !== '--' ? r.official_email : null,
+        contact_number: r.telephone && String(r.telephone).trim() && r.telephone !== '--' ? r.telephone : null,
+        address: r.physical_address && String(r.physical_address).trim() ? r.physical_address : null,
+        website: r.website || null,
+        industry: r.industry || null,
+        total_visits: Number(r.total_visits) || 0,
+        overall_duration_seconds: Number(r.overall_duration_seconds) || 0,
+        first_visit_at: r.first_visit_at,
+        last_visit_at: r.last_visit_at,
+      }))
+      .filter((item) => {
+        if (!search) return true;
+        const hay = `${item.masked_ip} ${item.company_name} ${item.email || ''} ${item.contact_number || ''} ${item.address || ''}`.toLowerCase();
+        return hay.includes(search);
+      });
+
+    const total = mapped.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    return res.json({
+      success: true,
+      leads: mapped.slice(offset, offset + limit),
+      pagination: { page: safePage, limit, total, total_pages: totalPages },
+      plan_meta: {
+        plan_tier: isPremium ? 'premium' : 'free',
+        total_eligible: totalEligible,
+        unlocked_count: accessibleRows.length,
+        limit_reached: planCapped,
+      },
+    });
+  } catch (err) {
+    console.error('Error in /api/v1/analytics/leads:', err);
+    res.status(500).json({ error: 'Failed to load leads' });
+  }
+});
+
+app.get('/api/v1/analytics/leads/:matchedStoreId/history', rateLimitMiddleware, async (req, res) => {
+  try {
+    const rawTarget = req.query.storeUrl || '';
+    const cleanTarget = normalizeUrl(rawTarget);
+    const matchedStoreId = parseInt(req.params.matchedStoreId, 10);
+    const visitorKey = String(req.query.visitorKey || '').trim();
+    if (!cleanTarget || !matchedStoreId) {
+      return res.status(400).json({ error: 'storeUrl and matchedStoreId are required' });
+    }
+    const access = await verifyStoreAccess(req, cleanTarget);
+    if (!access.authorized) {
+      return res.status(401).json({ error: 'Unauthorized: Invalid store API key' });
+    }
+
+    let history = [];
+    if (getIsConnected()) {
+      const pool = getPool();
+      const params = [cleanTarget, matchedStoreId];
+      let visitorClause = '';
+      if (visitorKey) {
+        visitorClause = ` AND COALESCE(NULLIF(visitor_id, ''), visitor_ip) = ?`;
+        params.push(visitorKey);
+      }
+      const [rows] = await pool.query(
+        `SELECT id, visitor_ip, visitor_id, page_url, referrer, browser, screen_res,
+                duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid, visited_at
+         FROM svt_visitor_hits
+         WHERE target_store = ? AND matched_store_id = ?${visitorClause}
+         ORDER BY visited_at DESC
+         LIMIT 200`,
+        params
+      );
+      const seen = new Set();
+      for (const r of rows) {
+        const dedup = r.event_uid || `id_${r.id}`;
+        if (seen.has(dedup)) continue;
+        seen.add(dedup);
+        history.push({
+          id: r.id,
+          masked_ip: maskIpStrict(r.visitor_ip),
+          page_url: r.page_url || '/',
+          referrer: r.referrer || 'Direct Navigation',
+          browser: r.browser || 'Chrome',
+          duration_seconds: Number(r.active_duration_seconds ?? r.duration_seconds ?? 0) || 0,
+          tracking_status: r.tracking_status || 'estimated',
+          visit_start_at: r.visit_start_at || r.visited_at,
+          visit_end_at: r.visit_end_at || null,
+          visited_at: r.visited_at,
+        });
+      }
+    } else {
+      const seen = new Set();
+      const matching = memoryDb.hits
+        .filter((h) => {
+          if (h.target_store !== cleanTarget || h.matched_store_id !== matchedStoreId) return false;
+          if (visitorKey && (h.visitor_id || h.visitor_ip) !== visitorKey) return false;
+          return true;
+        })
+        .sort((a, b) => new Date(b.visited_at).getTime() - new Date(a.visited_at).getTime());
+
+      for (const r of matching) {
+        const dedup = r.event_uid || `id_${r.id}`;
+        if (seen.has(dedup)) continue;
+        seen.add(dedup);
+        history.push({
+          id: r.id,
+          masked_ip: maskIpStrict(r.visitor_ip),
+          page_url: r.page_url || '/',
+          referrer: r.referrer || 'Direct Navigation',
+          browser: r.browser || 'Chrome',
+          duration_seconds: Number(r.active_duration_seconds ?? r.duration_seconds ?? 0) || 0,
+          tracking_status: r.tracking_status || 'estimated',
+          visit_start_at: r.visit_start_at || r.visited_at,
+          visit_end_at: r.visit_end_at || null,
+          visited_at: r.visited_at,
+        });
+      }
+    }
+
+    return res.json({ success: true, history });
+  } catch (err) {
+    console.error('Error in /api/v1/analytics/leads/:matchedStoreId/history:', err);
+    res.status(500).json({ error: 'Failed to load visitor history' });
   }
 });
 
@@ -1811,6 +2409,12 @@ app.get('/api/v1/internal/admin/stats', requireStaffAuth, async (req, res) => {
         console.warn('Auto-reconciliation note:', reconcileErr.message);
       }
 
+      const staffFilter = `
+        site_url NOT LIKE '%wpsandbox.wordpress.net%'
+        AND site_url NOT LIKE '%localhost%'
+        AND site_url NOT LIKE '%127.0.0.1%'
+        AND created_at >= '2026-12-01 00:00:00'
+      `;
       const statsQuery = `
         SELECT 
           COUNT(*) as total_stores,
@@ -1818,10 +2422,11 @@ app.get('/api/v1/internal/admin/stats', requireStaffAuth, async (req, res) => {
           COUNT(CASE WHEN status = 'Pending' THEN 1 END) as pending_queue,
           COUNT(CASE WHEN status = 'Verified' THEN 1 END) as verified_count,
           COUNT(CASE WHEN status = 'Watching' THEN 1 END) as watching_count
-        FROM svt_stores;
+        FROM svt_stores
+        WHERE ${staffFilter};
       `;
       const [stats] = await pool.query(statsQuery);
-      const [stores] = await pool.query(`SELECT * FROM svt_stores ORDER BY created_at DESC;`);
+      const [stores] = await pool.query(`SELECT * FROM svt_stores WHERE ${staffFilter} ORDER BY created_at DESC;`);
 
       return res.json({
         kpis: stats[0],
@@ -1871,6 +2476,212 @@ app.get('/api/v1/internal/admin/stats', requireStaffAuth, async (req, res) => {
   } catch (err) {
     console.error('Error in /internal/admin/stats:', err);
     res.status(500).json({ error: 'Failed to fetch staff stats' });
+  }
+});
+
+app.get('/api/v1/internal/admin/merchant-competitors', requireStaffAuth, async (req, res) => {
+  try {
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const configStatus = String(req.query.configStatus || 'all').trim().toLowerCase();
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    let merchantRows = [];
+
+    if (getIsConnected()) {
+      const pool = getPool();
+      const [stores] = await pool.query(`
+        SELECT s.id AS store_id, s.site_url, s.site_name, s.tracking_id, s.company_name,
+               s.official_email, s.settings_json, s.created_at AS store_created_at, s.updated_at AS store_updated_at,
+               u.id AS user_id, u.name AS merchant_name, u.email AS merchant_email, u.created_at AS user_created_at
+        FROM svt_stores s
+        LEFT JOIN svt_user_stores us ON us.store_id = s.id
+        LEFT JOIN svt_users u ON u.id = COALESCE(s.owner_user_id, us.user_id)
+        WHERE s.tracking_id IS NOT NULL
+           OR s.store_api_key IS NOT NULL
+           OR u.id IS NOT NULL
+           OR (s.settings_json IS NOT NULL AND s.settings_json != '')
+           OR EXISTS (SELECT 1 FROM svt_merchant_competitors mc WHERE mc.store_id = s.id)
+        ORDER BY COALESCE(u.created_at, s.created_at) DESC, s.id DESC
+      `);
+      const [existingComps] = await pool.query(
+        'SELECT id, store_id, competitor_url, competitor_domain, status, created_at FROM svt_merchant_competitors ORDER BY created_at DESC, id DESC'
+      );
+      const compByStore = new Map();
+      for (const c of existingComps) {
+        if (!compByStore.has(c.store_id)) compByStore.set(c.store_id, []);
+        compByStore.get(c.store_id).push(c);
+      }
+      const seenStoreIds = new Set();
+      for (const row of stores) {
+        if (seenStoreIds.has(row.store_id)) continue;
+        seenStoreIds.add(row.store_id);
+        let comps = compByStore.get(row.store_id) || [];
+        if (comps.length === 0 && row.settings_json) {
+          try {
+            const parsed = JSON.parse(row.settings_json);
+            if (parsed && parsed.competitorUrls) {
+              comps = await syncMerchantCompetitors(row.store_id, parsed.competitorUrls, row.store_updated_at || row.store_created_at);
+            }
+          } catch (e) {}
+        }
+        const domain = String(row.site_url || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+        merchantRows.push({
+          store_id: row.store_id,
+          merchant_name: row.merchant_name || row.company_name || row.site_name || 'Unassigned Merchant',
+          merchant_email: row.merchant_email || row.official_email || '',
+          amazer_id: row.tracking_id || '—',
+          registered_domain: domain || row.site_url || '',
+          site_url: row.site_url || '',
+          registered_at: row.user_created_at || row.store_created_at || null,
+          competitor_count: comps.length,
+          competitor_status: comps.length > 0 ? 'Configured' : 'Not Configured',
+          competitors: comps.map((c) => ({
+            id: c.id,
+            competitor_url: c.competitor_url,
+            competitor_domain: c.competitor_domain,
+            status: c.status || 'active',
+            added_at: c.created_at || null,
+          })),
+        });
+      }
+    } else {
+      for (const st of memoryDb.stores) {
+        const link = memoryDb.userStores.find((us) => us.store_id === st.id);
+        const usr = memoryDb.users.find((u) => u.id === (st.owner_user_id || link?.user_id || 0));
+        if (!st.tracking_id && !usr && !st.settings_json) continue;
+        const comps = memoryDb.merchantCompetitors.filter((mc) => mc.store_id === st.id);
+        const domain = String(st.site_url || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+        merchantRows.push({
+          store_id: st.id,
+          merchant_name: usr?.name || st.company_name || st.site_name || 'Unassigned Merchant',
+          merchant_email: usr?.email || st.official_email || '',
+          amazer_id: st.tracking_id || '—',
+          registered_domain: domain || st.site_url || '',
+          site_url: st.site_url || '',
+          registered_at: usr?.created_at || st.created_at || null,
+          competitor_count: comps.length,
+          competitor_status: comps.length > 0 ? 'Configured' : 'Not Configured',
+          competitors: comps.map((c) => ({
+            id: c.id,
+            competitor_url: c.competitor_url,
+            competitor_domain: c.competitor_domain,
+            status: c.status || 'active',
+            added_at: c.created_at || null,
+          })),
+        });
+      }
+    }
+
+    const filtered = merchantRows.filter((m) => {
+      if (configStatus === 'configured' && m.competitor_count === 0) return false;
+      if (configStatus === 'unconfigured' && m.competitor_count > 0) return false;
+      if (search) {
+        const hay = `${m.merchant_name} ${m.merchant_email} ${m.amazer_id} ${m.registered_domain} ${m.site_url}`.toLowerCase();
+        if (!hay.includes(search)) return false;
+      }
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const offset = (safePage - 1) * limit;
+
+    return res.json({
+      success: true,
+      merchants: filtered.slice(offset, offset + limit),
+      pagination: { page: safePage, limit, total, total_pages: totalPages },
+      summary: {
+        total_merchants: merchantRows.length,
+        configured_merchants: merchantRows.filter((m) => m.competitor_count > 0).length,
+        unconfigured_merchants: merchantRows.filter((m) => m.competitor_count === 0).length,
+        total_competitor_urls: merchantRows.reduce((sum, m) => sum + m.competitor_count, 0),
+      },
+    });
+  } catch (err) {
+    console.error('Error in /internal/admin/merchant-competitors:', err);
+    res.status(500).json({ error: 'Failed to load merchant competitors' });
+  }
+});
+
+app.get('/api/v1/internal/admin/merchant-competitors/:storeId', requireStaffAuth, async (req, res) => {
+  try {
+    const storeId = parseInt(req.params.storeId, 10);
+    if (!storeId) return res.status(400).json({ error: 'Invalid store ID' });
+    if (getIsConnected()) {
+      const pool = getPool();
+      const [rows] = await pool.query(`
+        SELECT s.id AS store_id, s.site_url, s.site_name, s.tracking_id, s.company_name,
+               s.official_email, s.settings_json, s.created_at AS store_created_at, s.updated_at AS store_updated_at,
+               u.name AS merchant_name, u.email AS merchant_email, u.created_at AS user_created_at
+        FROM svt_stores s
+        LEFT JOIN svt_user_stores us ON us.store_id = s.id
+        LEFT JOIN svt_users u ON u.id = COALESCE(s.owner_user_id, us.user_id)
+        WHERE s.id = ? LIMIT 1
+      `, [storeId]);
+      const row = rows[0];
+      if (!row) return res.status(404).json({ error: 'Merchant store not found' });
+      let [comps] = await pool.query(
+        'SELECT id, store_id, competitor_url, competitor_domain, status, created_at FROM svt_merchant_competitors WHERE store_id = ? ORDER BY created_at DESC, id DESC',
+        [storeId]
+      );
+      if (comps.length === 0 && row.settings_json) {
+        try {
+          const parsed = JSON.parse(row.settings_json);
+          if (parsed && parsed.competitorUrls) {
+            comps = await syncMerchantCompetitors(storeId, parsed.competitorUrls, row.store_updated_at || row.store_created_at);
+          }
+        } catch (e) {}
+      }
+      const domain = String(row.site_url || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+      return res.json({
+        success: true,
+        merchant: {
+          store_id: row.store_id,
+          merchant_name: row.merchant_name || row.company_name || row.site_name || 'Unassigned Merchant',
+          merchant_email: row.merchant_email || row.official_email || '',
+          amazer_id: row.tracking_id || '—',
+          registered_domain: domain || row.site_url || '',
+          site_url: row.site_url || '',
+          registered_at: row.user_created_at || row.store_created_at || null,
+        },
+        competitors: comps.map((c) => ({
+          id: c.id,
+          competitor_url: c.competitor_url,
+          competitor_domain: c.competitor_domain,
+          status: c.status || 'active',
+          added_at: c.created_at || null,
+        })),
+      });
+    }
+    const st = memoryDb.stores.find((s) => s.id === storeId);
+    if (!st) return res.status(404).json({ error: 'Merchant store not found' });
+    const link = memoryDb.userStores.find((us) => us.store_id === st.id);
+    const usr = memoryDb.users.find((u) => u.id === (st.owner_user_id || link?.user_id || 0));
+    const comps = memoryDb.merchantCompetitors.filter((mc) => mc.store_id === st.id);
+    const domain = String(st.site_url || '').replace(/^https?:\/\//i, '').replace(/\/.*$/, '');
+    return res.json({
+      success: true,
+      merchant: {
+        store_id: st.id,
+        merchant_name: usr?.name || st.company_name || st.site_name || 'Unassigned Merchant',
+        merchant_email: usr?.email || st.official_email || '',
+        amazer_id: st.tracking_id || '—',
+        registered_domain: domain || st.site_url || '',
+        site_url: st.site_url || '',
+        registered_at: usr?.created_at || st.created_at || null,
+      },
+      competitors: comps.map((c) => ({
+        id: c.id,
+        competitor_url: c.competitor_url,
+        competitor_domain: c.competitor_domain,
+        status: c.status || 'active',
+        added_at: c.created_at || null,
+      })),
+    });
+  } catch (err) {
+    console.error('Error in /internal/admin/merchant-competitors/:storeId:', err);
+    res.status(500).json({ error: 'Failed to load merchant competitor details' });
   }
 });
 
@@ -2275,6 +3086,52 @@ app.get('/privacy', (req, res) => {
   </div>
 </body>
 </html>`);
+});
+
+app.get('/api/v1/store/settings', rateLimitMiddleware, async (req, res) => {
+  try {
+    const cleanTarget = normalizeUrl(req.query.siteUrl || '');
+    if (!cleanTarget) return res.status(400).json({ error: 'siteUrl query parameter required' });
+    const access = await verifyStoreAccess(req, cleanTarget);
+    if (!access.authorized) return res.status(403).json({ error: 'Unauthorized' });
+    if (!access.store) return res.json({ settings: {} });
+    let parsed = {};
+    if (access.store.settings_json) {
+      try { parsed = JSON.parse(access.store.settings_json); } catch (e) {}
+    }
+    res.json({ settings: parsed, tracking_id: access.store.tracking_id || null });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to load settings' });
+  }
+});
+
+app.post('/api/v1/store/settings', rateLimitMiddleware, async (req, res) => {
+  try {
+    const cleanTarget = normalizeUrl(req.body.siteUrl || '');
+    const settings = req.body.settings || {};
+    if (!cleanTarget) return res.status(400).json({ error: 'siteUrl required' });
+    const access = await verifyStoreAccess(req, cleanTarget);
+    if (!access.authorized) return res.status(403).json({ error: 'Unauthorized' });
+
+    let existingSettings = {};
+    if (access.store?.settings_json) {
+      try { existingSettings = JSON.parse(access.store.settings_json); } catch (e) {}
+    }
+    const mergedSettings = { ...existingSettings, ...settings };
+    const serialized = JSON.stringify(mergedSettings);
+    if (getIsConnected()) {
+      await getPool().query('UPDATE svt_stores SET settings_json = ? WHERE site_url = ?', [serialized, cleanTarget]);
+    } else {
+      const s = memoryDb.stores.find((st) => st.site_url === cleanTarget);
+      if (s) s.settings_json = serialized;
+    }
+    if (access.store?.id && mergedSettings.competitorUrls !== undefined) {
+      await syncMerchantCompetitors(access.store.id, mergedSettings.competitorUrls);
+    }
+    res.json({ success: true, settings: mergedSettings });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to save settings' });
+  }
 });
 
 // Default Health Route

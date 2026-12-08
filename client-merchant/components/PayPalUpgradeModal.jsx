@@ -174,7 +174,7 @@ export default function PayPalUpgradeModal({
               <ul className="space-y-1.5 text-slate-600">
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                  <span>Up to 10 Firmographic Data</span>
+                  <span>Up to 10 Identified Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
@@ -200,7 +200,7 @@ export default function PayPalUpgradeModal({
               <ul className="space-y-1.5 text-indigo-900 font-medium">
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>Unlimited Firmographic Data</span>
+                  <span>Unlimited Identified Data</span>
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
