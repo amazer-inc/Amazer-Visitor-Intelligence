@@ -3,7 +3,7 @@
  * Plugin Name: Amazer Visitor Intelligence
  * Plugin URI: https://amazerinc.com/amazer-analytics.html
  * Description: Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal visiting company names, corporate IPs, and pages without forms.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Amazer
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AMAZER_VIA_VERSION', '1.0.2' );
+define( 'AMAZER_VIA_VERSION', '1.0.3' );
 define( 'AMAZER_VIA_PLUGIN_FILE', __FILE__ );
 define( 'AMAZER_VIA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AMAZER_VIA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -43,8 +43,37 @@ function amazer_via_get_api_url() {
     }
 
     // 2. Live Production Cloud API
-    return defined( 'AMAZER_LIVE_API_URL' ) ? untrailingslashit( AMAZER_LIVE_API_URL ) : 'https://apps.plestarinc.com:3011';
+    return defined( 'AMAZER_LIVE_API_URL' ) ? untrailingslashit( AMAZER_LIVE_API_URL ) : 'https://apps.plestarinc.com/amazer-api';
 }
+
+/**
+ * Resolve an API endpoint path against the configured base URL without duplicating /api/.
+ */
+function amazer_via_build_api_endpoint( $path ) {
+    $base_url   = untrailingslashit( amazer_via_get_api_url() );
+    $clean_path = ltrim( (string) $path, '/' );
+
+    if ( '/amazer-api' === substr( $base_url, -11 ) || '/api' === substr( $base_url, -4 ) ) {
+        $clean_path = preg_replace( '#^api/#i', '', $clean_path );
+    }
+
+    return $base_url . '/' . $clean_path;
+}
+
+/**
+ * Non-destructive migration for saved Central API URL in wp_options.
+ * Updates legacy :3011 URL to standard HTTPS /amazer-api path without altering any other options.
+ */
+function amazer_via_maybe_migrate_api_url_option() {
+    $saved_url = get_option( 'amazer_via_central_api_url', '' );
+    if ( is_string( $saved_url ) && '' !== $saved_url ) {
+        $normalized = strtolower( untrailingslashit( trim( $saved_url ) ) );
+        if ( 'https://apps.plestarinc.com:3011' === $normalized || 'http://apps.plestarinc.com:3011' === $normalized ) {
+            update_option( 'amazer_via_central_api_url', 'https://apps.plestarinc.com/amazer-api' );
+        }
+    }
+}
+add_action( 'plugins_loaded', 'amazer_via_maybe_migrate_api_url_option' );
 
 /**
  * Add direct Dashboard link on the Plugins list screen
@@ -170,7 +199,7 @@ function amazer_via_flush_pending_hits() {
     // Clear queue atomically before sending
     delete_option( 'amazer_via_pending_hits' );
 
-    $batch_endpoint = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/track/batch';
+    $batch_endpoint = amazer_via_build_api_endpoint( 'api/v1/track/batch' );
     $payload = array(
         'target_store' => esc_url_raw( get_site_url() ),
         'hits'         => $hits,
@@ -279,7 +308,7 @@ function amazer_via_enqueue_storefront_tracker() {
     }
 
     $local_endpoint  = esc_url_raw( rest_url( 'amazer-via/v1/log' ) );
-    $remote_endpoint = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/track';
+    $remote_endpoint = amazer_via_build_api_endpoint( 'api/v1/track' );
     $store_url       = esc_url_raw( get_site_url() );
 
     wp_register_script( 'amazer-via-tracker', false, array(), AMAZER_VIA_VERSION, true );
@@ -362,6 +391,7 @@ function amazer_via_enqueue_storefront_tracker() {
                 event_uid: eventUid,
                 visitor_id: visitorId,
                 store_url: " . wp_json_encode( $store_url ) . ",
+                target_store: " . wp_json_encode( $store_url ) . ",
                 page_title: document.title || '',
                 page_url: window.location.pathname || '/',
                 referrer: document.referrer || 'Direct Navigation',
@@ -411,6 +441,7 @@ function amazer_via_enqueue_storefront_tracker() {
                     event_uid: eventUid,
                     visitor_id: visitorId,
                     store_url: " . wp_json_encode( $store_url ) . ",
+                    target_store: " . wp_json_encode( $store_url ) . ",
                     page_title: document.title || '',
                     page_url: window.location.pathname || '/',
                     referrer: document.referrer || 'Direct Navigation',
@@ -503,7 +534,7 @@ function amazer_via_get_store_api_key() {
         return '';
     }
 
-    $activate_url = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/store/activate';
+    $activate_url = amazer_via_build_api_endpoint( 'api/v1/store/activate' );
     $response     = wp_remote_post( $activate_url, array(
         'method'  => 'POST',
         'timeout' => 8,
@@ -744,7 +775,7 @@ function amazer_via_ajax_save_slipped_settings() {
 
     // Sync competitor URLs to Central Backend so Staff Portal and High Intent Competitor Activity stay in sync
     $store_key = get_option( 'amazer_via_store_api_key', '' );
-    $settings_endpoint = trailingslashit( amazer_via_get_api_url() ) . 'api/v1/store/settings';
+    $settings_endpoint = amazer_via_build_api_endpoint( 'api/v1/store/settings' );
     $headers = array( 'Content-Type' => 'application/json' );
     if ( ! empty( $store_key ) ) {
         $headers['x-store-key'] = $store_key;

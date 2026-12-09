@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildAmazerApiUrl } from '../utils/apiUrl';
 import {
   Compass,
   Search,
@@ -153,7 +154,10 @@ export default function FootprintTab({
       }
       const compParam = competitorList.join(',');
       const res = await fetch(
-        `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/footprint?storeUrl=${encodeURIComponent(wpSettings.storeUrl)}&competitors=${encodeURIComponent(compParam)}`,
+        buildAmazerApiUrl(
+          wpSettings.apiUrl,
+          `/api/v1/analytics/footprint?storeUrl=${encodeURIComponent(wpSettings.storeUrl)}&competitors=${encodeURIComponent(compParam)}`
+        ),
         { headers }
       );
       const data = await res.json();

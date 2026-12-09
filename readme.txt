@@ -4,7 +4,7 @@ Tags: anonymous, website, visitors, tracking, sales tracker
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.2
+Stable tag: 1.0.3
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,10 @@ Only after the administrator enables tracking. When enabled, a single first-part
 8. Settings page for High Intent Visitors & Conversion Pages, competitor attribution, and opt-in privacy controls.
 
 == Changelog ==
+
+= 1.0.3 =
+* Migrated live backend API endpoint from port 3011 to standard HTTPS port 443 (`https://apps.plestarinc.com/amazer-api`) with automatic `/api/` path normalization.
+* Added non-destructive `wp_options` migration for previously saved `:3011` endpoint URLs.
 
 = 1.0.2 =
 * Added Competitor Page Activity section on the High Intent Visitors page for authorized cross-network observations, with active engagement duration and duplicate-event protection.

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { buildAmazerApiUrl } from '../utils/apiUrl';
 import {
   Users,
   Search,
@@ -90,7 +91,7 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
         sortBy,
       });
       const res = await fetch(
-        `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/leads?${params.toString()}`,
+        buildAmazerApiUrl(wpSettings.apiUrl, `/api/v1/analytics/leads?${params.toString()}`),
         { headers }
       );
       if (res.status === 404) {
@@ -136,9 +137,10 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
         visitorKey: lead.visitor_key || '',
       });
       const res = await fetch(
-        `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/leads/${encodeURIComponent(
-          lead.matched_store_id
-        )}/history?${params.toString()}`,
+        buildAmazerApiUrl(
+          wpSettings.apiUrl,
+          `/api/v1/analytics/leads/${encodeURIComponent(lead.matched_store_id)}/history?${params.toString()}`
+        ),
         { headers }
       );
       const data = await res.json();

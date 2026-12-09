@@ -18,5 +18,5 @@ if ( ! defined( 'AMAZER_ENVIRONMENT' ) ) {
 // }
 
 if ( ! defined( 'AMAZER_LIVE_API_URL' ) ) {
-    define( 'AMAZER_LIVE_API_URL', 'https://apps.plestarinc.com:3011' );
+    define( 'AMAZER_LIVE_API_URL', 'https://apps.plestarinc.com/amazer-api' );
 }

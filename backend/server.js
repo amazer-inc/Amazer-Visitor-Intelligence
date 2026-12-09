@@ -263,7 +263,7 @@ function getMasterConfig() {
   const configPath = path.join(__dirname, '..', 'config.php');
   let environment = 'local';
   let localUrl = 'http://localhost:4000';
-  let liveUrl = 'https://apps.plestarinc.com:3011';
+  let liveUrl = 'https://apps.plestarinc.com/amazer-api';
 
   try {
     if (fs.existsSync(configPath)) {
@@ -918,7 +918,8 @@ app.post('/api/v1/store/activate', async (req, res) => {
 // ============================================================================
 app.post('/api/v1/track', async (req, res) => {
   try {
-    const { target_store, visitor_id, page_url, referrer, screen_res, duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid, hits } = req.body;
+    const { target_store: rawTargetStore, store_url, visitor_id, page_url, referrer, screen_res, duration_seconds, active_duration_seconds, visit_start_at, visit_end_at, tracking_status, event_uid, hits } = req.body;
+    const target_store = rawTargetStore || store_url;
     if (!target_store || !visitor_id) {
       return res.status(400).json({ error: 'target_store and visitor_id required' });
     }

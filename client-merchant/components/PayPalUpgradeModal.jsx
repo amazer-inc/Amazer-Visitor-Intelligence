@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { buildAmazerApiUrl } from '../utils/apiUrl';
 import {
   X,
   Crown,
@@ -66,7 +67,7 @@ export default function PayPalUpgradeModal({
                   headers['x-store-key'] = wpSettings.storeApiKey;
                 }
                 const res = await fetch(
-                  `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/billing/paypal/activate`,
+                  buildAmazerApiUrl(wpSettings.apiUrl, '/api/v1/billing/paypal/activate'),
                   {
                     method: 'POST',
                     headers,

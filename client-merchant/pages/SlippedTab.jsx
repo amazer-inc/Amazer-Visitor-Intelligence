@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildAmazerApiUrl } from '../utils/apiUrl';
 import {
   ShoppingBag,
   TrendingDown,
@@ -64,11 +65,14 @@ export default function SlippedTab({
         if (wpSettings.storeApiKey) {
           headers['x-store-key'] = wpSettings.storeApiKey;
         }
-        const url = `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/slipped?storeUrl=${encodeURIComponent(
-          wpSettings.storeUrl
-        )}&competitors=${encodeURIComponent(compStr)}&window=${encodeURIComponent(
-          slippedWindow || '48h'
-        )}&conversionUrls=${encodeURIComponent(conversionUrls || wpSettings.conversionUrls || '')}`;
+        const url = buildAmazerApiUrl(
+          wpSettings.apiUrl,
+          `/api/v1/analytics/slipped?storeUrl=${encodeURIComponent(
+            wpSettings.storeUrl
+          )}&competitors=${encodeURIComponent(compStr)}&window=${encodeURIComponent(
+            slippedWindow || '48h'
+          )}&conversionUrls=${encodeURIComponent(conversionUrls || wpSettings.conversionUrls || '')}`
+        );
         const res = await fetch(url, { headers });
         const data = await res.json();
         if (data.success && Array.isArray(data.slipped)) {

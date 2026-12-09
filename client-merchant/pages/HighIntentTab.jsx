@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { buildAmazerApiUrl } from '../utils/apiUrl';
 import {
   Zap,
   Clock,
@@ -65,9 +66,12 @@ export default function HighIntentTab({
         const headers = {};
         if (wpSettings.storeApiKey) headers['x-store-key'] = wpSettings.storeApiKey;
         const compStr = competitorUrls || wpSettings.competitorUrls || '';
-        const url = `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/high-intent-competitors?storeUrl=${encodeURIComponent(
-          wpSettings.storeUrl
-        )}&competitors=${encodeURIComponent(compStr)}`;
+        const url = buildAmazerApiUrl(
+          wpSettings.apiUrl,
+          `/api/v1/analytics/high-intent-competitors?storeUrl=${encodeURIComponent(
+            wpSettings.storeUrl
+          )}&competitors=${encodeURIComponent(compStr)}`
+        );
         const res = await fetch(url, { headers });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Failed to load competitor activity');

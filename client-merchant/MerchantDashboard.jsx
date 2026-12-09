@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 
 import PayPalUpgradeModal from './components/PayPalUpgradeModal';
+import { buildAmazerApiUrl } from './utils/apiUrl';
 import DashboardTab from './pages/DashboardTab';
 import TrafficTab from './pages/TrafficTab';
 import FirmographicTab from './pages/FirmographicTab';
@@ -227,7 +228,7 @@ const DEFAULT_DEMO_GENERAL_VISITORS = [
 export default function MerchantDashboard() {
   const wpSettings = window.amazerViSettings || window.amazerWhoisSettings || window.svtSettings || {
     storeUrl: typeof window !== 'undefined' ? window.location.origin : '',
-    apiUrl: 'https://apps.plestarinc.com:3011',
+    apiUrl: 'https://apps.plestarinc.com/amazer-api',
     environment: 'live',
     siteName: 'My Storefront',
     ajaxUrl: '/wp-admin/admin-ajax.php',
@@ -376,7 +377,7 @@ export default function MerchantDashboard() {
           const flushJson = await flushRes.json();
           const pendingHits = flushJson?.data?.pending_hits;
           if (Array.isArray(pendingHits) && pendingHits.length > 0 && wpSettings.apiUrl) {
-            const batchRes = await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/track/batch`, {
+            const batchRes = await fetch(buildAmazerApiUrl(wpSettings.apiUrl, '/api/v1/track/batch'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -399,9 +400,10 @@ export default function MerchantDashboard() {
         apiHeaders['x-store-key'] = wpSettings.storeApiKey;
       }
 
-      const url = `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/analytics/visitor-detail?storeUrl=${encodeURIComponent(
-        wpSettings.storeUrl
-      )}`;
+      const url = buildAmazerApiUrl(
+        wpSettings.apiUrl,
+        `/api/v1/analytics/visitor-detail?storeUrl=${encodeURIComponent(wpSettings.storeUrl)}`
+      );
       const res = await fetch(url, { headers: apiHeaders });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -433,7 +435,10 @@ export default function MerchantDashboard() {
         apiHeaders['x-store-key'] = wpSettings.storeApiKey;
       }
       const res = await fetch(
-        `${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/billing/status?storeUrl=${encodeURIComponent(wpSettings.storeUrl)}`,
+        buildAmazerApiUrl(
+          wpSettings.apiUrl,
+          `/api/v1/billing/status?storeUrl=${encodeURIComponent(wpSettings.storeUrl)}`
+        ),
         { headers: apiHeaders }
       );
       if (res.ok) {
@@ -579,7 +584,7 @@ export default function MerchantDashboard() {
         let storeKey = json.data?.store_api_key || '';
         if (nextState && !storeKey && wpSettings.apiUrl) {
           try {
-            const actRes = await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/store/activate`, {
+            const actRes = await fetch(buildAmazerApiUrl(wpSettings.apiUrl, '/api/v1/store/activate'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -662,7 +667,7 @@ export default function MerchantDashboard() {
       try {
         const headers = { 'Content-Type': 'application/json' };
         if (wpSettings.storeApiKey) headers['x-store-key'] = wpSettings.storeApiKey;
-        await fetch(`${wpSettings.apiUrl.replace(/\/+$/, '')}/api/v1/store/settings`, {
+        await fetch(buildAmazerApiUrl(wpSettings.apiUrl, '/api/v1/store/settings'), {
           method: 'POST',
           headers,
           body: JSON.stringify({
