@@ -3,7 +3,7 @@
  * Plugin Name: Amazer Visitor Intelligence
  * Plugin URI: https://amazerinc.com/amazer-analytics.html
  * Description: Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal visiting company names, corporate IPs, and pages without forms.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * Author: Amazer
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit;
 }
 
-define( 'AMAZER_VIA_VERSION', '1.0.3' );
+define( 'AMAZER_VIA_VERSION', '1.0.4' );
 define( 'AMAZER_VIA_PLUGIN_FILE', __FILE__ );
 define( 'AMAZER_VIA_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AMAZER_VIA_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -42,8 +42,13 @@ function amazer_via_get_api_url() {
         return untrailingslashit( esc_url_raw( SVT_CENTRAL_API_URL ) );
     }
 
-    // 2. Live Production Cloud API
-    return defined( 'AMAZER_LIVE_API_URL' ) ? untrailingslashit( AMAZER_LIVE_API_URL ) : 'https://apps.plestarinc.com/amazer-api';
+    // 2. Local Development API when AMAZER_ENVIRONMENT is 'local'
+    if ( defined( 'AMAZER_ENVIRONMENT' ) && 'local' === strtolower( (string) AMAZER_ENVIRONMENT ) && defined( 'AMAZER_LOCAL_API_URL' ) && ! empty( AMAZER_LOCAL_API_URL ) ) {
+        return untrailingslashit( esc_url_raw( AMAZER_LOCAL_API_URL ) );
+    }
+
+    // 3. Live Production Cloud API
+    return defined( 'AMAZER_LIVE_API_URL' ) ? untrailingslashit( AMAZER_LIVE_API_URL ) : 'https://api.amazerinc.com';
 }
 
 /**
@@ -62,14 +67,19 @@ function amazer_via_build_api_endpoint( $path ) {
 
 /**
  * Non-destructive migration for saved Central API URL in wp_options.
- * Updates legacy :3011 URL to standard HTTPS /amazer-api path without altering any other options.
+ * Updates legacy backend URLs to https://api.amazerinc.com without altering any other options.
  */
 function amazer_via_maybe_migrate_api_url_option() {
     $saved_url = get_option( 'amazer_via_central_api_url', '' );
     if ( is_string( $saved_url ) && '' !== $saved_url ) {
         $normalized = strtolower( untrailingslashit( trim( $saved_url ) ) );
-        if ( 'https://apps.plestarinc.com:3011' === $normalized || 'http://apps.plestarinc.com:3011' === $normalized ) {
-            update_option( 'amazer_via_central_api_url', 'https://apps.plestarinc.com/amazer-api' );
+        $legacy_urls = array(
+            'https://apps.plestarinc.com:3011',
+            'http://apps.plestarinc.com:3011',
+            'https://apps.plestarinc.com/amazer-api',
+        );
+        if ( in_array( $normalized, $legacy_urls, true ) ) {
+            update_option( 'amazer_via_central_api_url', 'https://api.amazerinc.com' );
         }
     }
 }
@@ -424,9 +434,17 @@ function amazer_via_enqueue_storefront_tracker() {
                         headers: { 'Content-Type': 'application/json' },
                         body: str
                     }).catch(function() {
-                        if (typeof navigator.sendBeacon === 'function') {
-                            navigator.sendBeacon(remoteUrl, new Blob([str], { type: 'application/json' }));
-                        }
+                        fetch(remoteUrl, {
+                            method: 'POST',
+                            keepalive: true,
+                            credentials: 'omit',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: str
+                        }).catch(function() {
+                            if (typeof navigator.sendBeacon === 'function') {
+                                navigator.sendBeacon(remoteUrl, new Blob([str], { type: 'application/json' }));
+                            }
+                        });
                     });
                 }
             };
@@ -502,7 +520,7 @@ function amazer_via_register_admin_dashboard_menu() {
         'slipped'      => __( 'Lost Conversion', 'amazer-visitor-intelligence' ),
         'footprint'    => __( 'Visitors Overlap', 'amazer-visitor-intelligence' ),
         'firmographic' => __( 'Identified', 'amazer-visitor-intelligence' ),
-        'lead'         => __( 'Lead', 'amazer-visitor-intelligence' ),
+        'lead'         => __( 'Leads', 'amazer-visitor-intelligence' ),
         'settings'     => __( 'Settings', 'amazer-visitor-intelligence' ),
     );
 

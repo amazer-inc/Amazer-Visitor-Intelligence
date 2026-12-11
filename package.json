@@ -6,7 +6,10 @@
   "description": "B2B Visitor Intelligence & Company Reveal WordPress Plugin Dashboard",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "backend:local": "node backend/server.js",
+    "env:local": "powershell -NoProfile -Command \"(Get-Content config.php) -replace \\\"'AMAZER_ENVIRONMENT', 'live'\\\", \\\"'AMAZER_ENVIRONMENT', 'local'\\\" | Set-Content config.php\"",
+    "env:live": "powershell -NoProfile -Command \"(Get-Content config.php) -replace \\\"'AMAZER_ENVIRONMENT', 'local'\\\", \\\"'AMAZER_ENVIRONMENT', 'live'\\\" | Set-Content config.php\""
   },
   "dependencies": {
     "clsx": "^2.1.1",

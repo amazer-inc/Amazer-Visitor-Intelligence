@@ -228,7 +228,7 @@ const DEFAULT_DEMO_GENERAL_VISITORS = [
 export default function MerchantDashboard() {
   const wpSettings = window.amazerViSettings || window.amazerWhoisSettings || window.svtSettings || {
     storeUrl: typeof window !== 'undefined' ? window.location.origin : '',
-    apiUrl: 'https://apps.plestarinc.com/amazer-api',
+    apiUrl: 'https://api.amazerinc.com',
     environment: 'live',
     siteName: 'My Storefront',
     ajaxUrl: '/wp-admin/admin-ajax.php',
@@ -343,6 +343,19 @@ export default function MerchantDashboard() {
   const [slippedEnabled, setSlippedEnabled] = useState(wpSettings.slippedEnabled !== 'no');
   const [slippedWindow, setSlippedWindow] = useState(wpSettings.slippedWindow || '48h');
   const [competitorUrls, setCompetitorUrls] = useState(wpSettings.competitorUrls || '');
+  const [lastUpdatedAt, setLastUpdatedAt] = useState(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formatLastUpdated = () => {
+    if (!lastUpdatedAt) return 'Last updated just now';
+    const diffMin = Math.max(0, Math.floor((nowTick - lastUpdatedAt) / 60000));
+    return diffMin < 1 ? 'Last updated just now' : `Last updated ${diffMin}m ago`;
+  };
 
   // Time & Duration Formatting Helpers
   const formatDuration = (totalSeconds) => {
@@ -421,6 +434,7 @@ export default function MerchantDashboard() {
       if (data.general_visitors) {
         setGeneralVisitors(data.general_visitors);
       }
+      setLastUpdatedAt(Date.now());
     } catch (err) {
       setErrorMsg(`Could not connect to database backend at ${wpSettings.apiUrl}. Ensure the backend service is running.`);
     } finally {
@@ -716,6 +730,11 @@ export default function MerchantDashboard() {
 
         {/* Top Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
+          <span className="px-3 py-1.5 text-xs font-medium rounded-xl bg-white border border-slate-200 text-slate-500 shadow-2xs flex items-center gap-1.5">
+            <Clock className="w-3.5 h-3.5 text-slate-400" />
+            <span>{formatLastUpdated()}</span>
+          </span>
+
           {/* Plan Status / Upgrade Pill */}
           {planMeta.plan_tier === 'premium' ? (
             <span className="px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-2xs flex items-center gap-1.5">

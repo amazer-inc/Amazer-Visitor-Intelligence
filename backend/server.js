@@ -263,7 +263,7 @@ function getMasterConfig() {
   const configPath = path.join(__dirname, '..', 'config.php');
   let environment = 'local';
   let localUrl = 'http://localhost:4000';
-  let liveUrl = 'https://apps.plestarinc.com/amazer-api';
+  let liveUrl = 'https://api.amazerinc.com';
 
   try {
     if (fs.existsSync(configPath)) {
@@ -580,7 +580,10 @@ const autoEnrichIp = async (rawIp) => {
 };
 
 // Middleware
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true,
+}));
 app.use(express.json());
 
 // Serve Static Frontend Assets from /public and /dist (supports both root and subfolder layouts)

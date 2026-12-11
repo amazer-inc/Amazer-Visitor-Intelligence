@@ -12,11 +12,11 @@ if ( ! defined( 'AMAZER_ENVIRONMENT' ) ) {
     define( 'AMAZER_ENVIRONMENT', 'live' );
 }
 
-// Local Development URL (Commented out for production)
-// if ( ! defined( 'AMAZER_LOCAL_API_URL' ) ) {
-//     define( 'AMAZER_LOCAL_API_URL', 'http://localhost:4000' );
-// }
+// Local Development URL (Active when AMAZER_ENVIRONMENT is 'local')
+if ( ! defined( 'AMAZER_LOCAL_API_URL' ) ) {
+    define( 'AMAZER_LOCAL_API_URL', 'http://localhost:4000' );
+}
 
 if ( ! defined( 'AMAZER_LIVE_API_URL' ) ) {
-    define( 'AMAZER_LIVE_API_URL', 'https://apps.plestarinc.com/amazer-api' );
+    define( 'AMAZER_LIVE_API_URL', 'https://api.amazerinc.com' );
 }

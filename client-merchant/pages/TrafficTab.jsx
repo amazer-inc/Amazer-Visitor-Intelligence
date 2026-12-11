@@ -109,31 +109,77 @@ export function parseTrafficSource(referrer, channel) {
 }
 
 /**
+ * Map a country name or code to its flag emoji.
+ */
+function getCountryFlag(countryRaw) {
+  const c = String(countryRaw || '').trim().toLowerCase();
+  if (!c) return '🌐';
+  if (c.includes('germany') || c === 'de') return '🇩🇪';
+  if (c.includes('united kingdom') || c === 'uk' || c === 'gb' || c.includes('england')) return '🇬🇧';
+  if (c.includes('united states') || c === 'usa' || c === 'us') return '🇺🇸';
+  if (c.includes('india') || c === 'in') return '🇮🇳';
+  if (c.includes('france') || c === 'fr') return '🇫🇷';
+  if (c.includes('canada') || c === 'ca') return '🇨🇦';
+  if (c.includes('australia') || c === 'au') return '🇦🇺';
+  if (c.includes('netherlands') || c === 'nl') return '🇳🇱';
+  if (c.includes('singapore') || c === 'sg') return '🇸🇬';
+  if (c.includes('japan') || c === 'jp') return '🇯🇵';
+  if (c.includes('brazil') || c === 'br') return '🇧🇷';
+  if (c.includes('spain') || c === 'es') return '🇪🇸';
+  if (c.includes('italy') || c === 'it') return '🇮🇹';
+  if (c.includes('ireland') || c === 'ie') return '🇮🇪';
+  if (c.includes('sweden') || c === 'se') return '🇸🇪';
+  if (c.includes('switzerland') || c === 'ch') return '🇨🇭';
+  if (c.includes('united arab emirates') || c === 'uae' || c === 'ae') return '🇦🇪';
+  return '🌐';
+}
+
+/**
  * Intelligent IP Geolocation & Country Flag Classifier
  */
 export function getIpLocation(record) {
   if (record.country || record.city) {
     const parts = [record.city, record.country].filter(Boolean);
     const country = record.country || '';
-    let flag = '🌐';
-    if (country.includes('Germany')) flag = '🇩🇪';
-    else if (country.includes('United Kingdom') || country.includes('UK')) flag = '🇬🇧';
-    else if (country.includes('United States') || country.includes('USA')) flag = '🇺🇸';
-    else if (country.includes('India')) flag = '🇮🇳';
-    else if (country.includes('France')) flag = '🇫🇷';
-    else if (country.includes('Canada')) flag = '🇨🇦';
-    else if (country.includes('Australia')) flag = '🇦🇺';
     return {
       text: parts.join(', '),
-      flag,
+      flag: getCountryFlag(country),
       country,
       city: record.city || '',
     };
   }
 
-  // From corporate physical address
-  if (record.physicalAddress && record.physicalAddress !== 'Address pending enrichment') {
-    const addr = record.physicalAddress;
+  // Parse "City, Region, Country [Zip]" from corporate physicalAddress
+  if (
+    record.physicalAddress &&
+    record.physicalAddress !== 'Address pending enrichment' &&
+    !record.physicalAddress.startsWith('Localhost Development Environment')
+  ) {
+    const addr = String(record.physicalAddress).trim();
+    const rawParts = addr.split(',').map((p) => p.trim()).filter(Boolean);
+
+    if (rawParts.length >= 2) {
+      const lastPartClean = rawParts[rawParts.length - 1]
+        .replace(/\b\d{4,6}(-\d{4})?\b/g, '')
+        .replace(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/gi, '')
+        .trim();
+      const parsedCountry = lastPartClean || rawParts[rawParts.length - 1];
+      const parsedCity = rawParts[0];
+      const flag = getCountryFlag(parsedCountry);
+
+      if (flag !== '🌐' || rawParts.length >= 3) {
+        const displayParts = parsedCity && parsedCountry && parsedCity !== parsedCountry
+          ? [parsedCity, parsedCountry]
+          : [parsedCountry || parsedCity];
+        return {
+          text: displayParts.join(', '),
+          flag,
+          country: parsedCountry,
+          city: parsedCity,
+        };
+      }
+    }
+
     if (addr.includes('Germany')) {
       return { text: 'Munich, Germany', flag: '🇩🇪', country: 'Germany', city: 'Munich' };
     }

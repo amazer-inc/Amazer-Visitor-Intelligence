@@ -4,7 +4,7 @@ Tags: anonymous, website, visitors, tracking, sales tracker
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,11 @@ Only after the administrator enables tracking. When enabled, a single first-part
 8. Settings page for High Intent Visitors & Conversion Pages, competitor attribution, and opt-in privacy controls.
 
 == Changelog ==
+
+= 1.0.4 =
+* Migrated live backend API endpoint to `https://api.amazerinc.com` with automatic `wp_options` migration from previous backend URLs.
+* Improved visitor location parsing to display real city and country flags, renamed `Lead` to `Leads`, and added a `Last updated` indicator.
+* Updated cross-origin fallback telemetry to use `fetch` with `credentials: 'omit'` for reliable delivery in Chrome and Edge.
 
 = 1.0.3 =
 * Migrated live backend API endpoint from port 3011 to standard HTTPS port 443 (`https://apps.plestarinc.com/amazer-api`) with automatic `/api/` path normalization.

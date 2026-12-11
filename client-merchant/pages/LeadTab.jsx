@@ -174,7 +174,7 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
             <Users className="w-5 h-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-slate-900">Lead — Identified Visitor Consolidation</h2>
+            <h2 className="text-base font-bold text-slate-900">Leads — Identified Visitor Consolidation</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Aggregated visit history and contact details for legitimately identified visitors on your website.
             </p>
@@ -187,7 +187,7 @@ export default function LeadTab({ wpSettings = {}, planMeta = {}, onOpenUpgrade 
           <div className="flex items-center gap-2">
             <Lock className="w-4 h-4 text-amber-600 shrink-0" />
             <span>
-              <strong>Free Plan Limit:</strong> Showing {leadPlanMeta.unlocked_count} of {leadPlanMeta.total_eligible} identified leads. Upgrade to Premium for unlimited Lead access.
+              <strong>Free Plan Limit:</strong> Showing {leadPlanMeta.unlocked_count} of {leadPlanMeta.total_eligible} identified leads. Upgrade to Premium for unlimited Leads access.
             </span>
           </div>
           {onOpenUpgrade && (

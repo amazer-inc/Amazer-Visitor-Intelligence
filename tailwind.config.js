@@ -2,10 +2,9 @@
 export default {
   content: [
     "./client-merchant/**/*.{js,jsx,ts,tsx}",
-    "./staff-portal/**/*.{js,jsx,ts,tsx}",
     "./shared/**/*.{js,jsx,ts,tsx,css}",
   ],
-  important: ':is(#amazer-via-dashboard-root, #amazer-whois-dashboard-root, #svt-dashboard-root, #svt-network-dashboard-root, #staff-root)',
+  important: ':is(#amazer-via-dashboard-root, #amazer-whois-dashboard-root, #svt-dashboard-root, #svt-network-dashboard-root)',
   corePlugins: {
     preflight: false,
   },
