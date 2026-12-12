@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name: Amazer Visitor Intelligence
+ * Plugin Name: Amazer VI Analytics
  * Plugin URI: https://amazerinc.com/amazer-analytics.html
  * Description: Real-time B2B visitor tracking and corporate reverse-IP identification. Reveal visiting company names, corporate IPs, and pages without forms.
  * Version: 1.0.4
@@ -502,8 +502,8 @@ add_action( 'wp_enqueue_scripts', 'amazer_via_enqueue_storefront_tracker' );
  */
 function amazer_via_register_admin_dashboard_menu() {
     add_menu_page(
-        __( 'Amazer Visitor Intelligence', 'amazer-visitor-intelligence' ),
-        __( 'Amazer Visitor Intelligence', 'amazer-visitor-intelligence' ),
+        __( 'Amazer VI Analytics', 'amazer-visitor-intelligence' ),
+        __( 'Amazer VI Analytics', 'amazer-visitor-intelligence' ),
         'manage_options',
         'amazer-visitor-intelligence',
         'amazer_via_render_dashboard_container',
@@ -528,7 +528,7 @@ function amazer_via_register_admin_dashboard_menu() {
         $page_slug = ( 'dashboard' === $tab_slug ) ? 'amazer-visitor-intelligence' : 'amazer-visitor-intelligence-' . $tab_slug;
         add_submenu_page(
             'amazer-visitor-intelligence',
-            $tab_title . ' &lsaquo; ' . __( 'Amazer Visitor Intelligence', 'amazer-visitor-intelligence' ),
+            $tab_title . ' &lsaquo; ' . __( 'Amazer VI Analytics', 'amazer-visitor-intelligence' ),
             $tab_title,
             'manage_options',
             $page_slug,
@@ -834,8 +834,8 @@ function amazer_via_render_dashboard_container() {
         <div id="amazer-via-dashboard-root">
             <?php if ( ! file_exists( $bundle_js ) ) : ?>
                 <div style="padding: 24px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 20px; max-width: 650px;">
-                    <h2 style="margin-top: 0; color: #0f172a;"><?php esc_html_e( 'Amazer Visitor Intelligence Dashboard', 'amazer-visitor-intelligence' ); ?></h2>
-                    <p style="color: #64748b;"><?php esc_html_e( 'Please compile assets to view the Amazer Visitor Intelligence dashboard:', 'amazer-visitor-intelligence' ); ?></p>
+                    <h2 style="margin-top: 0; color: #0f172a;"><?php esc_html_e( 'Amazer VI Analytics Dashboard', 'amazer-visitor-intelligence' ); ?></h2>
+                    <p style="color: #64748b;"><?php esc_html_e( 'Please compile assets to view the Amazer VI Analytics dashboard:', 'amazer-visitor-intelligence' ); ?></p>
                     <pre style="background: #0f172a; color: #38bdf8; padding: 12px; border-radius: 6px;">npm run build</pre>
                 </div>
             <?php endif; ?>

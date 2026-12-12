@@ -1,4 +1,4 @@
-=== Amazer Visitor Intelligence ===
+=== Amazer VI Analytics ===
 Contributors: amazerinc, amazerplugins
 Tags: anonymous, website, visitors, tracking, sales tracker
 Requires at least: 5.8
@@ -12,7 +12,7 @@ Turn anonymous website visitors into warm B2B leads. Reveal visiting companies, 
 
 == Description ==
 
-**Amazer Visitor Intelligence** reveals the businesses, corporate organizations, and buying intent signals behind your anonymous website traffic in real time — even if visitors never submit a contact form or inquiry.
+**Amazer VI Analytics** reveals the businesses, corporate organizations, and buying intent signals behind your anonymous website traffic in real time — even if visitors never submit a contact form or inquiry.
 
 ### Key Capabilities
 * **Real-Time B2B IP Identification**: Automatically match anonymous corporate IP addresses with company names, headquarters, industry, and firmographic profiles.
@@ -47,14 +47,14 @@ To build from source:
 
 == Installation ==
 
-1. Install **Amazer Visitor Intelligence** from the WordPress Plugin Directory or upload `amazer-visitor-intelligence.zip` via **Plugins > Add New > Upload Plugin**.
-2. Activate the plugin and open **Amazer Visitor Intelligence** in your WordPress admin menu.
-3. Click **Enable Amazer Visitor Intelligence** to grant explicit consent and start capturing visitor intelligence.
+1. Install **Amazer VI Analytics** from the WordPress Plugin Directory or upload `amazer-visitor-intelligence.zip` via **Plugins > Add New > Upload Plugin**.
+2. Activate the plugin and open **Amazer VI Analytics** in your WordPress admin menu.
+3. Click **Enable Amazer VI Analytics** to grant explicit consent and start capturing visitor intelligence.
 
 == Frequently Asked Questions ==
 
 = Does this plugin track visitors automatically upon activation? =
-No. Storefront telemetry is completely disabled upon activation. No external API requests are made until the site administrator clicks **Enable Amazer Visitor Intelligence**.
+No. Storefront telemetry is completely disabled upon activation. No external API requests are made until the site administrator clicks **Enable Amazer VI Analytics**.
 
 = Does this plugin slow down my website? =
 No. Visitor telemetry uses non-blocking background requests (`navigator.sendBeacon` / `fetch`) and never delays page rendering.
@@ -82,6 +82,7 @@ Only after the administrator enables tracking. When enabled, a single first-part
 * Migrated live backend API endpoint to `https://api.amazerinc.com` with automatic `wp_options` migration from previous backend URLs.
 * Improved visitor location parsing to display real city and country flags, renamed `Lead` to `Leads`, and added a `Last updated` indicator.
 * Updated cross-origin fallback telemetry to use `fetch` with `credentials: 'omit'` for reliable delivery in Chrome and Edge.
+* Updated plugin display title to **Amazer VI Analytics**.
 
 = 1.0.3 =
 * Migrated live backend API endpoint from port 3011 to standard HTTPS port 443 (`https://apps.plestarinc.com/amazer-api`) with automatic `/api/` path normalization.

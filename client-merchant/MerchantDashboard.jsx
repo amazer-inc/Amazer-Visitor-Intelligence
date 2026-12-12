@@ -720,7 +720,7 @@ export default function MerchantDashboard() {
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 svt-pulsing-dot"></span>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-              Amazer Visitor Intelligence
+              Amazer VI Analytics
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-mono">
                 B2B Intelligence
               </span>
@@ -801,7 +801,7 @@ export default function MerchantDashboard() {
               <AlertCircle className="w-5 h-5" />
             </span>
             <div>
-              <h4 className="text-sm font-bold text-amber-950">Amazer Visitor Intelligence is Inactive</h4>
+              <h4 className="text-sm font-bold text-amber-950">Amazer VI Analytics is Inactive</h4>
               <p className="text-xs text-amber-800 mt-0.5">
                 As per WordPress privacy guidelines, visitor telemetry is disabled by default upon activation. Click Enable to begin capturing and identifying visiting businesses via Amazer Cloud API (uses one lightweight analytics cookie <code className="font-mono">amz_vid</code> to recognize returning visits; no personal details stored) in accordance with our{' '}
                 <a href="https://plestar.net/amazer-analytics/terms.html" target="_blank" rel="noopener noreferrer" className="underline font-semibold hover:text-amber-950">Terms of Service</a>{' '}and{' '}
@@ -815,7 +815,7 @@ export default function MerchantDashboard() {
             disabled={togglingTracking}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all shrink-0 cursor-pointer"
           >
-            {togglingTracking ? 'Enabling...' : 'Enable Amazer Visitor Intelligence'}
+            {togglingTracking ? 'Enabling...' : 'Enable Amazer VI Analytics'}
           </button>
         </div>
       )}
